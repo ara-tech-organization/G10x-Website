@@ -131,7 +131,11 @@ function SplitHero() {
 
           <motion.dl
             variants={fadeUp}
-            className="mt-12 grid grid-cols-3 gap-4 border-t border-ink/10 pt-6"
+            // Two columns until `sm`. At 320px a third track cannot hold
+            // "Thanjavur", and a grid item's default `min-width: auto` means it
+            // forces the track open rather than wrapping — which is where the
+            // page's last few pixels of horizontal scroll came from.
+            className="mt-12 grid grid-cols-2 gap-4 border-t border-ink/10 pt-6 sm:grid-cols-3"
           >
             {[
               { k: 'Services', v: String(totalServices).padStart(2, '0') },
@@ -141,7 +145,7 @@ function SplitHero() {
               },
               { k: 'Base', v: 'Thanjavur' },
             ].map((stat) => (
-              <div key={stat.k}>
+              <div key={stat.k} className="min-w-0">
                 <dd className="g-gradient-text text-[1.375rem] leading-none font-black tabular-nums">
                   {stat.v}
                 </dd>
@@ -193,16 +197,6 @@ function StaticBackdrop() {
 /* Capability mosaic                                                           */
 /* -------------------------------------------------------------------------- */
 
-/**
- * Column counts chosen so every group packs exactly, with no orphan cell.
- *
- * Each grid holds the heading tile plus that group's services, so the cell
- * count is `items + 1`: 4 → four columns, 3 and 6 → three. The heading being a
- * tile rather than a band above the grid is what removes the dead space the
- * previous layout left beside it.
- */
-const COLS = { 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4', 6: 'lg:grid-cols-3' }
-
 const NUMBERED = (() => {
   let n = 0
   return serviceSections.map((section) => ({
@@ -211,21 +205,48 @@ const NUMBERED = (() => {
   }))
 })()
 
+/**
+ * The register.
+ *
+ * Not a grid of cards — there is not a panel, a rounded corner or a tile on the
+ * whole section. The twelve services are plotted as nodes on one continuous
+ * signal trace that runs from the first entry to the last, broken only by the
+ * rules that head each discipline. It reads as a schematic rather than a
+ * catalogue.
+ *
+ * The reason is structural, not decorative. A card grid has to be fed cells in
+ * multiples of its column count, and these groups hold 3, 2, 5 and 2 — every
+ * arrangement left holes, and the previous attempts spent their effort hiding
+ * them. Rows have no column count to satisfy, so an odd group is simply a
+ * shorter run of the trace and the section is dense the whole way down.
+ *
+ * It also keeps every word of the document on the page. Nothing is folded into
+ * an accordion or truncated to make a tile square, which matters on the one
+ * page a visitor reads to decide what to buy.
+ */
 function CapabilityMosaic() {
   return (
-    <SectionShell className="pt-16 md:pt-20">
-      <div className="flex flex-col gap-4 lg:gap-5">
-        {NUMBERED.map((section) => (
-          <GroupMosaic key={section.heading} section={section} />
+    // No bottom padding: the call to action below is the end of this same
+    // trace, and a section's worth of empty ground between them broke the line
+    // in two.
+    <SectionShell className="pt-16 pb-0 md:pt-20 md:pb-0 lg:pb-0">
+      <div className="flex flex-col">
+        {NUMBERED.map((section, i) => (
+          <GroupTrace
+            key={section.heading}
+            section={section}
+            // The final entry keeps its outgoing segment so the line carries on
+            // past the register and into the closing node.
+            carriesOn={i === NUMBERED.length - 1}
+          />
         ))}
       </div>
     </SectionShell>
   )
 }
 
-function GroupMosaic({ section }) {
+function GroupTrace({ section, carriesOn }) {
   const headingId = `group-${section.index}`
-  const cells = section.items.length + 1
 
   return (
     <motion.section
@@ -234,104 +255,168 @@ function GroupMosaic({ section }) {
       whileInView="show"
       viewport={VIEWPORT}
       variants={stagger(0.07)}
-      className={cn(
-        'grid gap-4 sm:grid-cols-2 lg:gap-5',
-        COLS[cells] ?? 'lg:grid-cols-3',
-      )}
     >
-      {/* The heading, as the first tile in the grid. */}
-      <motion.div variants={fadeUp} className="min-w-0">
-        <div className="relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-7 md:p-8">
-          <span aria-hidden="true" className="g-gradient-fill absolute inset-0" />
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-[0.14]"
-            style={{
-              backgroundImage:
-                'linear-gradient(90deg, rgba(255,255,255,0.85) 1px, transparent 1px)',
-              backgroundSize: '34px 34px',
-            }}
-          />
-
-          {/* Literal white throughout: this tile sits on the gradient fill,
-              which does not invert, so its text must not either. */}
-          <span className="relative font-mono text-[0.6875rem] tracking-[0.28em] text-white/70 tabular-nums">
-            {section.index}
-          </span>
-
-          <div className="relative mt-10">
-            <h2
-              id={headingId}
-              className="text-[clamp(1.375rem,2.1vw,1.75rem)] leading-[1.1] font-extrabold tracking-[-0.03em] text-balance text-white"
-            >
-              {section.heading}
-            </h2>
-            <span className="mt-3 block font-mono text-[0.6875rem] tracking-[0.28em] text-white/70 uppercase tabular-nums">
-              {String(section.items.length).padStart(2, '0')} services
-            </span>
-          </div>
-        </div>
+      {/* Discipline rule: index, name, then a hairline running out to the
+          count. The rule is the heading — there is no band and no tile, so it
+          costs a line of height rather than a cell. */}
+      <motion.div
+        variants={fadeUp}
+        className="flex items-baseline gap-4 border-t border-ink/12 pt-6 pb-2 md:gap-6"
+      >
+        <span className="g-gradient-text font-mono text-[0.6875rem] tracking-[0.3em] tabular-nums">
+          {section.index}
+        </span>
+        <h2
+          id={headingId}
+          className="text-[clamp(1.1875rem,1.9vw,1.5rem)] leading-tight font-extrabold tracking-[-0.03em] text-chalk"
+        >
+          {section.heading}
+        </h2>
+        <span aria-hidden="true" className="h-px flex-1 bg-ink/12" />
+        <span className="g-label hidden shrink-0 text-dim sm:block">
+          {String(section.items.length).padStart(2, '0')} services
+        </span>
       </motion.div>
 
-      {section.items.map((item) => (
-        <ServiceTile key={item.title} item={item} />
+      {section.items.map((item, i) => (
+        <ServiceRow
+          key={item.title}
+          item={item}
+          first={i === 0}
+          last={i === section.items.length - 1 && !carriesOn}
+        />
       ))}
     </motion.section>
   )
 }
 
 /**
- * One service. The accent is a full-height bar on the leading edge that widens
- * on hover — distinct from the home page's tiles, which light a hairline along
- * their top edge.
+ * One service, as a node on the trace.
+ *
+ * The trace is drawn per row in two segments — above the node and below it —
+ * and the segments are omitted at the two ends of a group. That is what makes a
+ * continuous line between the first and last node without any component needing
+ * to know how tall the rows turned out to be.
  */
-function ServiceTile({ item }) {
+function ServiceRow({ item, first, last }) {
+  /**
+   * The trace is positioned against the row, not against the column that
+   * reserves space for it.
+   *
+   * Both parts of that matter. Anchoring to the row means the segments run from
+   * its very top edge to its very bottom, so consecutive rows meet and the line
+   * is continuous — hung inside the flex column instead, they stopped at the
+   * content box and left a gap the height of two paddings at every join. And it
+   * makes the node offset a single measurement from the row's top edge (its top
+   * padding plus half a line of the title) rather than a figure that had to be
+   * quietly reduced by the padding the flex column had already applied.
+   */
+  const nodeY = 'top-[2.48rem] lg:top-[3.11rem]'
+  const nodeH = 'h-[2.48rem] lg:h-[3.11rem]'
+  // Centre of the reserved column: half of w-8, and half of w-12 above `lg`.
+  const traceX = 'left-4 lg:left-6'
+
   return (
-    <motion.div variants={fadeUp} className="min-w-0">
+    <motion.div variants={fadeUp}>
       <Link
         to={item.href}
-        className="g-panel group relative flex h-full flex-col overflow-hidden rounded-2xl p-7 pl-8 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1.5 md:p-8 md:pl-9"
+        className="group relative flex items-start gap-3 py-7 sm:gap-4 md:gap-6 lg:gap-8 lg:py-9"
       >
+        {/* Hover ground, wiped in from the leading edge. Bleeds past the
+            content on both sides so the row reads as a full-width strip. */}
         <span
           aria-hidden="true"
-          className="g-gradient absolute inset-y-0 left-0 w-[3px] origin-left transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:w-[6px]"
-        />
-        <span
-          aria-hidden="true"
-          className="g-gradient pointer-events-none absolute -inset-24 opacity-0 blur-[80px] transition-opacity duration-600 group-hover:opacity-10"
+          className="pointer-events-none absolute -inset-x-3 inset-y-0 origin-left scale-x-0 rounded-xl bg-ink/[0.035] transition-transform duration-600 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100 sm:-inset-x-4 lg:-inset-x-7"
         />
 
-        {/* Oversized index, ghosted into the corner. */}
+        {/* ---- Trace and node ------------------------------------- */}
+        {!first && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              'absolute top-0 w-px -translate-x-1/2 bg-ink/12',
+              traceX,
+              nodeH,
+            )}
+          />
+        )}
+        {!last && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              'absolute bottom-0 w-px -translate-x-1/2 bg-ink/12',
+              traceX,
+              nodeY,
+            )}
+          />
+        )}
+        {/* Hollow node that fills with the brand gradient on hover. */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -top-3 right-3 text-[4.5rem] leading-none font-black text-ink/[0.04] tabular-nums transition-colors duration-500 select-none group-hover:text-ink/[0.07]"
-        >
-          {String(item.n).padStart(2, '0')}
+          className={cn(
+            'absolute size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-ink/25 bg-void transition-colors duration-500 group-hover:border-transparent',
+            traceX,
+            nodeY,
+          )}
+        />
+        <span
+          aria-hidden="true"
+          className={cn(
+            'g-gradient absolute size-[9px] -translate-x-1/2 -translate-y-1/2 scale-0 rounded-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-100',
+            traceX,
+            nodeY,
+          )}
+        />
+        <span
+          aria-hidden="true"
+          className={cn(
+            'g-gradient absolute size-[9px] -translate-x-1/2 -translate-y-1/2 scale-0 rounded-full opacity-60 blur-[6px] transition-transform duration-600 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[2.6]',
+            traceX,
+            nodeY,
+          )}
+        />
+
+        {/* Reserves the gutter the trace runs down. */}
+        <span aria-hidden="true" className="w-8 shrink-0 lg:w-12" />
+
+        {/* ---- Entry ------------------------------------------------
+            Name on the left, prose on the right, so the row fills its width
+            instead of leaving a corridor of nothing between them. The
+            abbreviation hangs under the name rather than occupying a column of
+            its own — it is three characters, and a column sized to hold
+            "WORDPRESS" left the other eleven rows looking half empty. */}
+        <span className="min-w-0 flex-1 lg:flex lg:items-start lg:gap-10">
+          <span className="block shrink-0 lg:w-[17.5rem] xl:w-[20rem]">
+            <span className="block text-[1.0625rem] leading-snug font-bold tracking-[-0.025em] text-balance text-chalk transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 lg:text-[1.25rem]">
+              {item.title}
+            </span>
+            <span className="g-label mt-2.5 block text-accent">{item.abbr}</span>
+          </span>
+
+          <span className="mt-4 block min-w-0 flex-1 text-[0.875rem] leading-relaxed text-mist lg:mt-0 lg:pt-1">
+            {item.body}
+          </span>
         </span>
 
-        <span className="g-label relative text-accent">{item.abbr}</span>
-
-        <h3 className="relative mt-5 text-[1.0625rem] leading-snug font-bold tracking-[-0.025em] text-chalk md:text-[1.1875rem]">
-          {item.title}
-        </h3>
-
-        <p className="relative mt-3.5 text-[0.875rem] leading-relaxed text-mist">
-          {item.body}
-        </p>
-
-        <span className="relative mt-auto flex items-center gap-2 pt-7 text-[0.8125rem] font-semibold text-chalk">
-          <span className="relative">
-            View More
-            <span
-              aria-hidden="true"
-              className="g-gradient absolute -bottom-1 left-0 h-[1.5px] w-full origin-left scale-x-0 rounded-full transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-100"
-            />
-          </span>
+        {/* ---- Terminal -------------------------------------------- */}
+        <span
+          className={cn(
+            'relative grid size-9 shrink-0 place-items-center self-center rounded-full border border-ink/12 text-chalk sm:size-10',
+            'transition-colors duration-500 group-hover:border-transparent lg:size-12',
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className="g-gradient absolute inset-0 scale-75 rounded-full opacity-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-100 group-hover:opacity-100"
+          />
+          {/* Literal white: on hover this arrow sits on the gradient fill,
+              which does not invert with the theme. */}
           <ArrowUpRight
-            className="size-3.5 transition-transform duration-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            className="relative size-4 transition-all duration-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white"
             strokeWidth={2.4}
             aria-hidden="true"
           />
+          <span className="sr-only">View More</span>
         </span>
       </Link>
     </motion.div>
@@ -342,47 +427,69 @@ function ServiceTile({ item }) {
 /* Closing call to action                                                      */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Where the trace ends.
+ *
+ * The panel this replaces was a rounded card floating on the page — the one
+ * shape the register above it deliberately does not use, so it read as a
+ * component borrowed from somewhere else and parked at the bottom. This is
+ * built from the same parts as the rows: the trace runs on out of the last
+ * service, terminates in a lit node, and the closing question hangs off it.
+ * Hairlines and type, no container.
+ */
 function ServicesCta() {
   return (
-    <SectionShell className="pt-4">
+    <SectionShell className="pt-0">
       <motion.div
-        initial={{ opacity: 0, y: 44 }}
+        initial={{ opacity: 0, y: 36 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={VIEWPORT}
         transition={{ duration: 1, ease: EASE.expo }}
-        className="g-panel relative overflow-hidden rounded-3xl"
+        className="relative flex gap-4 md:gap-6 lg:gap-8"
       >
-        <span
-          aria-hidden="true"
-          className="g-gradient absolute inset-x-0 top-0 h-[2px]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden"
-        >
-          <div className="g-gradient absolute -top-28 -right-24 size-[30rem] rounded-full opacity-[0.1] blur-[120px]" />
-        </div>
+        {/* ---- Trace tail and terminal node ------------------------
+            The incoming line picks up exactly where the last service left it
+            and runs on to a lit node — the register does not stop and a
+            separate panel begin, it simply terminates. */}
+        <span aria-hidden="true" className="relative w-8 shrink-0 lg:w-12">
+          <span className="absolute top-0 left-1/2 h-[3.25rem] w-px -translate-x-1/2 bg-ink/12 lg:h-[4rem]" />
+          <span className="g-gradient absolute top-[3.25rem] left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full lg:top-[4rem]" />
+          <span className="g-gradient absolute top-[3.25rem] left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 scale-[2.8] rounded-full opacity-40 blur-[10px] lg:top-[4rem]" />
+        </span>
 
-        <div className="relative flex flex-col items-start gap-9 p-9 md:p-14 lg:flex-row lg:items-center lg:justify-between lg:gap-16">
-          <div className="max-w-2xl">
-            <ArrowGlyph gradient id="services-cta" className="size-4" />
-            <h2 className="mt-6 text-[clamp(1.5rem,3vw,2.25rem)] leading-[1.08] font-black tracking-[-0.035em] text-balance text-chalk sm:leading-[1.02]">
-              Not sure which service you need?
-            </h2>
-            <p className="mt-5 max-w-xl text-lead leading-relaxed text-mist">
-              Every plan starts with a free call. We will tell you what your
-              business actually needs — even when that is less than you expected.
-            </p>
+        <div className="min-w-0 flex-1">
+          <span className="g-label flex items-center gap-3 pt-11 text-accent lg:pt-[3.4rem]">
+            <ArrowGlyph gradient id="services-cta" className="size-3" />
+            Next step
+          </span>
+
+          <div className="mt-7 lg:flex lg:items-end lg:justify-between lg:gap-16">
+            <div className="max-w-2xl">
+              <h2 className="text-[clamp(1.625rem,3.4vw,2.625rem)] leading-[1.06] font-black tracking-[-0.04em] text-balance text-chalk sm:leading-[0.98]">
+                Not sure which service you need?
+              </h2>
+              <p className="mt-6 max-w-xl text-lead leading-relaxed text-mist">
+                Every plan starts with a free call. We will tell you what your
+                business actually needs — even when that is less than you
+                expected.
+              </p>
+            </div>
+
+            <div className="mt-9 flex shrink-0 flex-col gap-3 sm:flex-row lg:mt-0">
+              <Button href="/contact-us" size="lg">
+                Talk to Us
+              </Button>
+              <Button href="/pricing" variant="outline" size="lg">
+                Explore Pricing
+              </Button>
+            </div>
           </div>
 
-          <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-            <Button href="/contact-us" size="lg">
-              Talk to Us
-            </Button>
-            <Button href="/pricing" variant="outline" size="lg">
-              Explore Pricing
-            </Button>
-          </div>
+          {/* Closing rule — the gradient runs out to the edge and stops. */}
+          <span
+            aria-hidden="true"
+            className="g-gradient mt-12 block h-[2px] w-full origin-left rounded-full"
+          />
         </div>
       </motion.div>
     </SectionShell>

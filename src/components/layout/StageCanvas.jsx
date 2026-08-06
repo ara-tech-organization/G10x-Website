@@ -33,6 +33,11 @@ export function StageCanvas() {
     yFraction: 0,
     scale: 1,
     maxRightFraction: 0.485,
+    // Scroll distance the burst plays out over. Set from the hero's height.
+    heroSpan: 0,
+    // False until the page it belongs to has been found and measured. The
+    // scene stays invisible until then, so it is never seen in the wrong place.
+    measured: false,
   })
   const { pathname } = useLocation()
   const onServices = pathname.startsWith('/services')
@@ -50,41 +55,91 @@ export function StageCanvas() {
    * breakpoint happen to be, and it follows the column when it becomes a banner
    * above the copy below `lg`.
    *
-   * The vertical reading is taken in document space, so it describes where the
-   * anchor sits with the page at the top. Reading the live viewport rect would
-   * drag the wordmark up the screen as you scrolled, which is the one thing the
-   * burst is already doing on purpose.
+   * Coordinates come from the offset chain rather than from a bounding rect,
+   * for two reasons. They are layout positions, so the page transition's
+   * translate and scale — which are live on an ancestor for most of a second
+   * after arrival — cannot corrupt the reading. And they are already in
+   * document space, so the wordmark does not climb the screen as you scroll,
+   * which is the one thing the burst is doing on purpose.
    */
   useEffect(() => {
     if (!onServices) return undefined
 
+    // Captured once: the ref object itself is stable for the component's life,
+    // so cleanup is reaching for the same target it was set up against.
+    const aim = focus.current
+
     const measure = () => {
       const el = document.querySelector('[data-stage-anchor]')
-      if (!el) {
-        focus.current.xFraction = 0
-        focus.current.yFraction = 0
-        return
+      if (!el) return false
+
+      let x = 0
+      let y = 0
+      for (let node = el; node; node = node.offsetParent) {
+        x += node.offsetLeft
+        y += node.offsetTop
       }
-      const r = el.getBoundingClientRect()
-      const cx = r.left + r.width / 2
-      const cy = r.top + window.scrollY + r.height / 2
-      focus.current.xFraction = (cx - window.innerWidth / 2) / window.innerWidth
-      focus.current.yFraction =
-        -(cy - window.innerHeight / 2) / window.innerHeight
+      const cx = x + el.offsetWidth / 2
+      const cy = y + el.offsetHeight / 2
+
+      aim.xFraction = (cx - window.innerWidth / 2) / window.innerWidth
+      aim.yFraction = -(cy - window.innerHeight / 2) / window.innerHeight
+      // How far there is to scroll before the hero has gone. The burst and the
+      // fade are both measured against this, so the shell throws and clears
+      // within the hero rather than over the reading below it.
+      aim.heroSpan =
+        document.getElementById('top')?.offsetHeight || window.innerHeight
+      aim.measured = true
+      return true
     }
 
-    // After paint, so the split hero has been laid out and the rect is real.
-    const raf = requestAnimationFrame(measure)
-    window.addEventListener('resize', measure)
+    /**
+     * Watch for the anchor rather than sampling once.
+     *
+     * On a fresh load the Services hero is already in the document and the
+     * first call succeeds. On a click through from another page it is not:
+     * `AnimatePresence mode="wait"` holds the incoming route back until the
+     * outgoing one has finished exiting, so a single measurement found nothing,
+     * fell back to the viewport centre, and left the wordmark sitting behind
+     * the opaque half of the split until the next refresh.
+     */
+    let observer
+    if (!measure()) {
+      observer = new MutationObserver(() => {
+        if (measure()) {
+          observer.disconnect()
+          observer = undefined
+        }
+      })
+      observer.observe(document.body, { childList: true, subtree: true })
+    }
+
+    // Body resizes cover viewport changes and any late reflow — a web font
+    // swapping in changes the height of the writing half, and the anchor is
+    // centred on a row those two columns share.
+    const ro = new ResizeObserver(() => measure())
+    ro.observe(document.body)
+
     return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener('resize', measure)
+      observer?.disconnect()
+      ro.disconnect()
+      aim.measured = false
     }
   }, [onServices, ready])
 
-  const { scrollYProgress } = useScroll()
-  useMotionValueEvent(scrollYProgress, 'change', (v) => {
-    progress.current = v
+  /**
+   * Progress is measured against the hero, not the document.
+   *
+   * Page progress made the burst depend on how long the page happened to be:
+   * on a long page the shell had barely moved by the time the hero was gone,
+   * and the particles then drifted over every section of reading below it.
+   * Against the hero's own height the shell throws and clears exactly as the
+   * hero leaves, whatever is underneath.
+   */
+  const { scrollY } = useScroll()
+  useMotionValueEvent(scrollY, 'change', (y) => {
+    const span = focus.current.heroSpan || window.innerHeight
+    progress.current = Math.min(1, Math.max(0, y / span))
   })
 
   /**

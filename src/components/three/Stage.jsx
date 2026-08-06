@@ -32,6 +32,11 @@ const BURST = 13
 const SPREAD_X = 2.6
 const SPREAD_Y = 1.15
 const SPREAD_Z = 0.7
+// Where the shell starts and finishes clearing, as a fraction of the hero's
+// own scroll span. It throws through the first half and is gone by the time
+// the hero is, so the section below is read against a clean ground.
+const FADE_FROM = 0.42
+const FADE_TO = 0.92
 
 /* ---- Formations --------------------------------------------------------- */
 
@@ -82,6 +87,32 @@ function textFormation(count, text) {
     out[i * 3 + 1] = -(y / H - 0.5) * 4.81
     out[i * 3 + 2] = (Math.random() - 0.5) * 0.35
   }
+
+  // Recentre on the glyphs' own bounding box.
+  //
+  // The raster is centred, but the *ink* is not: `textBaseline: 'middle'`
+  // aligns to the middle of the em box, and a string of caps and digits with no
+  // descenders paints entirely above that line. Left uncorrected the wordmark
+  // rode about 20px high of wherever it was aimed, and no amount of positioning
+  // outside this function could fix it — the offset travelled with the points.
+  let minX = Infinity
+  let maxX = -Infinity
+  let minY = Infinity
+  let maxY = -Infinity
+  for (let i = 0; i < count; i++) {
+    const x = out[i * 3]
+    const y = out[i * 3 + 1]
+    if (x < minX) minX = x
+    if (x > maxX) maxX = x
+    if (y < minY) minY = y
+    if (y > maxY) maxY = y
+  }
+  const midX = (minX + maxX) / 2
+  const midY = (minY + maxY) / 2
+  for (let i = 0; i < count; i++) {
+    out[i * 3] -= midX
+    out[i * 3 + 1] -= midY
+  }
   return out
 }
 
@@ -91,6 +122,10 @@ function textFormation(count, text) {
 function Particles({ progress, focus, pal }) {
   const { camera } = useThree()
   const points = useRef(null)
+  // Whether the cloud has taken up its position yet. Until it has, it is held
+  // hidden and snapped rather than eased, so arriving on the page never shows
+  // it drifting in from wherever it happened to start.
+  const placed = useRef(false)
 
   // Built once and never reallocated.
   const { base, burst, positions, colors, sizes, halfSpan } = useMemo(() => {
@@ -168,17 +203,29 @@ function Particles({ progress, focus, pal }) {
     const throwT = (1 - Math.pow(1 - p, 2.2)) * BURST
     const time = state.clock.elapsedTime
 
-    for (let i = 0; i < COUNT; i++) {
-      const j = i * 3
-      const k = i * 4
-      const d = throwT * burst[k + 3]
-      // A little flicker so the cloud is never dead still.
-      const shimmer = Math.sin(time * 1.4 + i * 0.7) * 0.03
-      arr[j] = base[j] + burst[k] * d + shimmer
-      arr[j + 1] = base[j + 1] + burst[k + 1] * d + shimmer * 0.7
-      arr[j + 2] = base[j + 2] + burst[k + 2] * d
+    // How much of the shell is still showing. It throws first and clears
+    // second, so the spray is fully seen and then gone by the time the hero
+    // has scrolled away — nothing drifts over the reading below. Smoothstepped
+    // rather than linear so it does not visibly switch off.
+    const t = Math.max(0, Math.min((p - FADE_FROM) / (FADE_TO - FADE_FROM), 1))
+    const veil = 1 - t * t * (3 - 2 * t)
+
+    // Once it is invisible there is nothing to move. Reversing back up the page
+    // simply picks the loop up again, since every position is derived from `p`
+    // rather than accumulated frame to frame.
+    if (veil > 0.002) {
+      for (let i = 0; i < COUNT; i++) {
+        const j = i * 3
+        const k = i * 4
+        const d = throwT * burst[k + 3]
+        // A little flicker so the cloud is never dead still.
+        const shimmer = Math.sin(time * 1.4 + i * 0.7) * 0.03
+        arr[j] = base[j] + burst[k] * d + shimmer
+        arr[j + 1] = base[j + 1] + burst[k + 1] * d + shimmer * 0.7
+        arr[j + 2] = base[j + 2] + burst[k + 2] * d
+      }
+      attr.needsUpdate = true
     }
-    attr.needsUpdate = true
 
     // No rotation, no horizontal travel, and nothing driven by the pointer —
     // the cloud holds its place so the wordmark reads as a fixed mark rather
@@ -194,13 +241,10 @@ function Particles({ progress, focus, pal }) {
     const frameH = 2 * halfH
     const frameW = frameH * camera.aspect
     const wantX = focus.current.xFraction * frameW
-
-    g.position.x += (wantX - g.position.x) * 0.05
     // A shallow breath, deliberately small: the wordmark should look alive
     // without ever drifting far enough to crowd the top or bottom of its
     // column. ±0.13 world units is roughly ±14px on screen.
     const wantY = focus.current.yFraction * frameH + Math.sin(time * 0.5) * 0.13
-    g.position.y += (wantY - g.position.y) * 0.06
 
     // Solve the scale against the frame rather than trusting a tuned number.
     // The wordmark is deliberately wider than its column — it bleeds left,
@@ -212,11 +256,25 @@ function Particles({ progress, focus, pal }) {
     const limit = focus.current.maxRightFraction * frameW
     const fits = (limit - wantX) / halfSpan
     const wantS = Math.max(0.2, Math.min(focus.current.scale, fits))
-    g.scale.setScalar(g.scale.x + (wantS - g.scale.x) * 0.04)
 
-    // The shell thins a little as it disperses, but never fades out — the
-    // sparkles have to still be present over the closing sections.
-    points.current.material.opacity = pal.particleOpacity * (1 - p * 0.22)
+    if (placed.current) {
+      g.position.x += (wantX - g.position.x) * 0.05
+      g.position.y += (wantY - g.position.y) * 0.06
+      g.scale.setScalar(g.scale.x + (wantS - g.scale.x) * 0.04)
+    } else {
+      // Nothing to ease towards until the page reports where the rings are, so
+      // take the position outright — including on the frame the measurement
+      // lands, which is the one that would otherwise start a visible slide
+      // across from the middle of the viewport.
+      g.position.x = wantX
+      g.position.y = wantY
+      g.scale.setScalar(wantS)
+      placed.current = focus.current.measured
+    }
+
+    points.current.material.opacity = placed.current
+      ? pal.particleOpacity * veil
+      : 0
   })
 
   return (
