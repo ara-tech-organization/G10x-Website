@@ -1,0 +1,40 @@
+/* Process — the route and its road surface.
+
+   The section's own painted surfaces. These live here rather than in App.css
+   because nothing else on the site draws them, and they were inline `style`
+   objects rebuilt on every render before that.
+
+   Wrapped in `@layer components` so Tailwind utilities on the same element
+   still win, exactly as they did when these were utility classes. */
+
+@layer components {
+  /* Perspective grid floor. */
+  .home-process__floor-grid {
+    background-image:
+      linear-gradient(rgba(164, 56, 232, 0.6) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(164, 56, 232, 0.6) 1px, transparent 1px);
+    background-size: 90px 90px;
+    transform: perspective(440px) rotateX(68deg);
+    transform-origin: bottom;
+  }
+
+  /* Centre paint. Only the pattern lives here — `background-position-x` stays
+     inline because it is a live motion value, not a constant. */
+  .home-process__paint {
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--color-brand-violet) 0 60px,
+      transparent 60px 130px
+    );
+  }
+
+  /* Vertical rules behind the stacked (mobile) route. */
+  .home-process__rules {
+    background-image: linear-gradient(
+      90deg,
+      rgba(164, 56, 232, 0.6) 1px,
+      transparent 1px
+    );
+    background-size: 60px 60px;
+  }
+}

@@ -1,11 +1,12 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { motion, useMotionValueEvent, useReducedMotion, useScroll } from 'framer-motion'
 import { useLocation } from 'react-router-dom'
-import { EASE } from '@/lib/motion'
+import { EASE } from '@/components/shared/motion'
 import { SceneBoundary } from '@/components/ui/SceneBoundary'
-import { useTheme } from '@/hooks/useTheme'
+import { WordmarkTrace } from '@/components/layout/WordmarkTrace'
+import { useTheme } from '@/components/shared/hooks/useTheme'
 
-const Stage = lazy(() => import('@/components/three/Stage'))
+const Stage = lazy(() => import('@/components/shared/three/Stage'))
 
 /**
  * Mounts the G10X particle stage.
@@ -181,6 +182,10 @@ export function StageCanvas() {
               className="absolute inset-0"
             >
               <Stage progress={progress} focus={focus} isLight={isLight} />
+              {/* Reads the mark's projected box out of `focus`, which the scene
+                  writes every frame — so the contour is aligned by the same
+                  solve that places the cloud, not by a second copy of it. */}
+              <WordmarkTrace focus={focus} />
             </motion.div>
           </Suspense>
         </SceneBoundary>

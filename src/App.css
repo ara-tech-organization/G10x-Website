@@ -1,0 +1,18 @@
+/* G10X — stylesheet manifest.
+ *
+ * This file imports and nothing else, so the whole shared style layer can be
+ * read as a four-line table of contents. Order is load-bearing: Tailwind first,
+ * because it declares the `theme, base, components, utilities` cascade layers
+ * that everything below joins.
+ *
+ * Section CSS is NOT imported here. Each section imports its own stylesheet at
+ * the top of its component file, so a rule lives beside the markup it styles
+ * and is deleted along with it. Look for `<Section>.css` next to
+ * `<Section>.jsx`.
+ */
+@import 'tailwindcss';
+
+@import './components/shared/styles/fonts.css';
+@import './components/shared/styles/tokens.css';
+@import './components/shared/styles/base.css';
+@import './components/shared/styles/vocabulary.css';

@@ -1,14 +1,15 @@
+import './Footer.css'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Mail, MapPin, Phone } from 'lucide-react'
-import { VIEWPORT, fadeUp, stagger } from '@/lib/motion'
-import { company, footer } from '@/content/site'
+import { VIEWPORT, fadeUp, stagger } from '@/components/shared/motion'
+import { company, footer } from '@/components/shared/content/site'
 import {
   legalNav,
   primaryNav,
   serviceGroups,
   utilityNav,
-} from '@/content/navigation'
+} from '@/components/shared/content/navigation'
 
 /**
  * Footer sitemap, derived from the same tree as the header menu.
@@ -38,14 +39,14 @@ const footerColumns = [
 ]
 import { Logo } from '@/components/ui/Logo'
 import { ArrowGlyph } from '@/components/ui/ArrowGlyph'
-import { scrollToTarget } from '@/hooks/useLenis'
+import { scrollToTarget } from '@/components/shared/hooks/useLenis'
 
 /**
  * The end of the road. The horizon glow rises from the bottom edge — the
  * journey decelerating rather than simply stopping.
  *
  * Pinned dark in both themes via `data-theme="dark"` on the element itself.
- * The theme blocks in index.css are attribute selectors, so scoping one to a
+ * The theme blocks in App.css are attribute selectors, so scoping one to a
  * subtree re-declares every surface, text and ink token beneath it — the
  * footer keeps this ground, and everything inside it (hairlines, the receding
  * grid, the muted link colours) follows automatically rather than needing a
@@ -71,16 +72,7 @@ export function Footer() {
       {/* Receding road grid. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-72 opacity-[0.13] [mask-image:linear-gradient(0deg,#000,transparent)]"
-        style={{
-          // Mixed off --color-ink rather than a literal white so the receding
-          // grid stays visible when the ground inverts.
-          backgroundImage:
-            'linear-gradient(color-mix(in srgb, var(--color-ink) 30%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 30%, transparent) 1px, transparent 1px)',
-          backgroundSize: '70px 70px',
-          transform: 'perspective(340px) rotateX(62deg)',
-          transformOrigin: 'bottom',
-        }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-72 opacity-[0.13] site-footer__grid [mask-image:linear-gradient(0deg,#000,transparent)]"
       />
 
       <div className="relative mx-auto w-full max-w-[86rem] px-6 pt-24 md:px-10 md:pt-32 lg:px-14">

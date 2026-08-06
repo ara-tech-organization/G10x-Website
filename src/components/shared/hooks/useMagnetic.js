@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react'
 import { useMotionValue, useSpring } from 'framer-motion'
-import { SPRING } from '@/lib/motion'
+import { SPRING } from '@/components/shared/motion'
 import { useFinePointer } from './usePointer'
 
 /**

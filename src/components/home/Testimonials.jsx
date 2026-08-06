@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Quote, Radio } from 'lucide-react'
-import { cn } from '@/lib/cn'
-import { EASE } from '@/lib/motion'
-import { testimonials } from '@/content/site'
+import { cn } from '@/components/shared/cn'
+import { EASE } from '@/components/shared/motion'
+import { testimonials } from '@/components/shared/content/site'
 import { Eyebrow, SectionShell, SectionTitle } from '@/components/ui/SectionShell'
-import { useIsTablet, usePrefersReducedMotion } from '@/hooks/useMediaQuery'
+import { useIsTablet, usePrefersReducedMotion } from '@/components/shared/hooks/useMediaQuery'
 
 const INTERVAL = 6500
 

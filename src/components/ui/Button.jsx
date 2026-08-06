@@ -1,9 +1,9 @@
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight } from 'lucide-react'
-import { cn } from '@/lib/cn'
-import { useMagnetic } from '@/hooks/useMagnetic'
-import { scrollToTarget } from '@/hooks/useLenis'
+import { cn } from '@/components/shared/cn'
+import { useMagnetic } from '@/components/shared/hooks/useMagnetic'
+import { scrollToTarget } from '@/components/shared/hooks/useLenis'
 
 const MotionLink = motion.create(Link)
 

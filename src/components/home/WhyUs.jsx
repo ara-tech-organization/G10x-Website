@@ -1,11 +1,12 @@
+import './WhyUs.css'
 import { useRef } from 'react'
 import { motion, useMotionTemplate, useMotionValue } from 'framer-motion'
-import { VIEWPORT, riseFromFloor, stagger } from '@/lib/motion'
-import { whyUs } from '@/content/site'
+import { VIEWPORT, riseFromFloor, stagger } from '@/components/shared/motion'
+import { whyUs } from '@/components/shared/content/site'
 import { Eyebrow, SectionShell, SectionTitle } from '@/components/ui/SectionShell'
 import { RevealText } from '@/components/ui/Reveal'
 import { ArrowGlyph } from '@/components/ui/ArrowGlyph'
-import { useFinePointer } from '@/hooks/usePointer'
+import { useFinePointer } from '@/components/shared/hooks/usePointer'
 
 /**
  * Six reasons as machined spec tiles.
@@ -28,12 +29,7 @@ export function WhyUs() {
       {/* Faint machinist grid — the surface the tiles are cut from. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.04]"
-        style={{
-          backgroundImage:
-            'linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px)',
-          backgroundSize: '64px 64px',
-        }}
+        className="pointer-events-none absolute inset-0 opacity-[0.04] home-whyus__grid"
       />
 
       <div className="relative">

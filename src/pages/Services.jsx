@@ -1,8 +1,10 @@
-import { servicesSeo } from '@/content/servicesPage'
-import { ServicesHero } from '@/components/services/ServicesHero'
-import { CapabilityRegister } from '@/components/services/CapabilityRegister'
-import { ServicesCta } from '@/components/services/ServicesCta'
-import { usePageMeta } from '@/hooks/usePageMeta'
+import { servicesSeo } from '@/components/shared/content/servicesPage'
+import {
+  ServicesHero,
+  CapabilityRegister,
+  ServicesCta,
+} from '@/components/services'
+import { usePageMeta } from '@/components/shared/hooks/usePageMeta'
 
 /**
  * Services index.

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { motion, useMotionValue, useSpring } from 'framer-motion'
-import { useFinePointer } from '@/hooks/usePointer'
+import { useFinePointer } from '@/components/shared/hooks/usePointer'
 
 /**
  * A soft gradient bloom that trails the cursor, plus a tight leading dot.

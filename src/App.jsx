@@ -5,17 +5,21 @@ import { Home } from '@/pages/Home'
 import { About } from '@/pages/About'
 import { Services } from '@/pages/Services'
 import { PageStub } from '@/pages/PageStub'
-import { allRoutes } from '@/content/navigation'
-import { Header } from '@/components/layout/Header'
-import { Footer } from '@/components/layout/Footer'
-import { Preloader } from '@/components/layout/Preloader'
-import { SeoHead } from '@/components/layout/SeoHead'
-import { PageTransition } from '@/components/layout/PageTransition'
-import { ThemeProvider } from '@/components/layout/ThemeProvider'
-import { CursorGlow } from '@/components/ui/CursorGlow'
-import { ScrollProgress } from '@/components/ui/ScrollProgress'
-import { StageCanvas } from '@/components/layout/StageCanvas'
-import { useLenis } from '@/hooks/useLenis'
+import { allRoutes } from '@/components/shared/content/navigation'
+import {
+  Header,
+  Footer,
+  Preloader,
+  SeoHead,
+  PageTransition,
+  ThemeProvider,
+  StageCanvas,
+} from '@/components/layout'
+import {
+  CursorGlow,
+  ScrollProgress,
+} from '@/components/ui'
+import { useLenis, scrollToTarget } from '@/components/shared/hooks/useLenis'
 
 /** Routes with a real page behind them. Everything else falls to the stub. */
 const BUILT = new Set(['/', '/about-us', '/services'])
@@ -28,11 +32,37 @@ export default function App() {
   // otherwise Lenis fights the preloader's scroll lock.
   useLenis({ enabled: booted })
 
-  // Every route change starts at the top.
+  /**
+   * Every route change starts at the top — unless the link named a section.
+   *
+   * `/#work` is a link from one page to a section of another, and there are
+   * several across the site. Without the hash branch below they all landed at
+   * the top of the destination and left the reader to find the section
+   * themselves, which reads as a broken link rather than as a scroll.
+   *
+   * The frame's delay is not cosmetic: the destination page has not rendered
+   * when this effect runs on the navigation, so the anchor does not exist yet.
+   * One frame later it does, and Lenis takes it from there — falling back to
+   * the top if the id turns out not to be on the page after all.
+   */
   useEffect(() => {
-    window.__lenis?.scrollTo(0, { immediate: true })
-    window.scrollTo(0, 0)
-  }, [location.pathname])
+    const jump = () => {
+      window.__lenis?.scrollTo(0, { immediate: true })
+      window.scrollTo(0, 0)
+    }
+
+    if (!location.hash) {
+      jump()
+      return undefined
+    }
+
+    const frame = requestAnimationFrame(() => {
+      const el = document.querySelector(location.hash)
+      if (el) scrollToTarget(el)
+      else jump()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [location.pathname, location.hash])
 
   return (
     <ThemeProvider>

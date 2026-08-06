@@ -37,7 +37,7 @@ export default defineConfig([
      * `Math.random()` inside `useMemo` is likewise deliberate: it seeds a
      * particle layout exactly once and must stay stable across re-renders.
      */
-    files: ['src/components/three/**/*.{js,jsx}'],
+    files: ['src/components/shared/three/**/*.{js,jsx}'],
     rules: {
       'react-hooks/immutability': 'off',
       'react-hooks/purity': 'off',

@@ -1,0 +1,201 @@
+/* Design tokens — the single source of colour, type and spacing for the whole
+   site, plus the two theme blocks that invert them.
+
+   Nothing here paints anything. If a value is used by more than one section it
+   belongs in this file; if only one section uses it, it belongs in that
+   section's own stylesheet. */
+
+@theme {
+  /* ---- Surfaces ------------------------------------------------------- */
+  /* Not pure white. A faint blue-grey ground keeps the panels (which *are*
+     pure white) legible as raised surfaces, and stops the large empty areas
+     from glaring next to the saturated brand ramp. */
+  --color-void: #f5f6fb;
+  --color-abyss: #e8ebf4;
+  --color-panel: #ffffff;
+  --color-panel-2: #f1f3fa;
+
+  /* ---- Accent ramp, sampled from the G10X mark ------------------------ */
+  --color-brand-purple: #7c2ff4;
+  --color-brand-violet: #a438e8;
+  --color-brand-pink: #df4a94;
+  --color-brand-coral: #f0655a;
+
+  /* Deepened ramp for filled surfaces that carry white text.
+     The display ramp above is right for glows, hairlines and gradient type, but
+     white on its pink/coral end measures 3.8:1 and 3.1:1 — under WCAG AA. Every
+     stop below clears 5:1, so filled buttons stay compliant without losing the
+     brand read. Consumed by `.g-gradient-fill`. */
+  --color-brand-purple-deep: #6d21e0;
+  --color-brand-violet-deep: #8f28cf;
+  --color-brand-pink-deep: #c62f7c;
+  --color-brand-coral-deep: #b93a2b;
+
+  /* Accent for *text* — the small pink eyebrows, indices and active states.
+     The display pink is correct on the dark ground (5.3:1) but only reaches
+     3.5–3.8:1 on the light panels, under AA for the 11–12px labels it is used
+     on. This token carries the display pink on dark and the deepened pink on
+     light, so the same class is compliant in both. Decorative pink — glows,
+     rails, dots — stays on --color-brand-pink and does not flip.
+     5.1:1 on the white panels, 4.9:1 on the page ground. */
+  --color-accent: #c62f7c;
+
+  /* ---- Text -------------------------------------------------------------
+     Measured against --color-void (#f5f6fb): chalk 17.4:1 · mist 7.3:1 ·
+     dim 5.6:1. dim carries the small monospaced labels, so 4.5:1 was the bar
+     it had to beat rather than 3:1. */
+  --color-chalk: #0a0f22;
+  --color-mist: #49536a;
+  --color-dim: #5b6479;
+
+  /* ---- Ink -------------------------------------------------------------
+     The base colour for every hairline, chip fill and overlay wash — i.e.
+     everything that used to be written as a literal `white/8`. It is the
+     one token that fully inverts between themes, which is what lets a
+     single `border-ink/10` read as a dark hairline on the light theme and
+     a light one on the dark theme. Never use it for body text; that is
+     --color-chalk. */
+  --color-ink: #0a1024;
+
+  /* Surface washes and hairlines, consumed by the .g-* components below.
+     The dark theme lights panels from the top edge; on white there is no light
+     to add, so the same slot carries a soft downward shade instead. */
+  --wash-top: rgba(10, 16, 36, 0.028);
+  --wash-mid: rgba(10, 16, 36, 0.008);
+  --line-soft: rgba(10, 16, 36, 0.1);
+  --line-rule: rgba(10, 16, 36, 0.16);
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-line: rgba(10, 16, 36, 0.08);
+  /* Overlay-blended noise turns milky on light grounds; multiply keeps it as
+     grain, and it needs far less of it to do the same anti-banding job. */
+  --noise-opacity: 0.02;
+  --noise-blend: multiply;
+
+  /* Decorative line work drawn inline rather than through a utility: blueprint
+     grids, gauge dial tracks and tick marks. These were literal whites, which
+     vanish completely on the light ground — the dials lost their tracks and the
+     grids their texture. Kept as separate tokens (rather than folded into
+     --line-*) so each theme's values stay exact. */
+  --grid-line: rgba(10, 16, 36, 0.55);
+  --dial-track: rgba(10, 16, 36, 0.12);
+  --dial-tick: rgba(10, 16, 36, 0.24);
+
+  /* ---- Type ----------------------------------------------------------- */
+  --font-sans:
+    'Open Sauce Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+  --font-display: 'Open Sauce Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, 'SFMono-Regular', 'JetBrains Mono', Menlo, Consolas, monospace;
+
+  /* Fluid display scale — no tiny text anywhere. */
+  /* Hero h1 only. Held one step above the rest of the scale on purpose: the
+     section headings were cut further, but the opening statement carries the
+     page and reads underweight at the smaller size. */
+  /* Hero h1 only. The floor is deliberately unchanged from the previous step —
+     it governs everything under ~593px, so trimming the desktop end leaves the
+     phone rendering exactly as it was. */
+  --text-hero: clamp(2.1875rem, 5.9vw, 5.5rem);
+  --text-display: clamp(1.625rem, 3.1vw, 2.75rem);
+  /* Process section heading only. Sits one step under --text-display because
+     on desktop it shares its row with the route readout — but it was reading
+     undersized next to every other section h2, so the gap is now 37px vs 44px
+     rather than 28px vs 44px. */
+  --text-title: clamp(1.5rem, 2.6vw, 2.375rem);
+  --text-lead: clamp(1rem, 1.209vw, 1.25rem);
+
+  /* ---- Breakpoints -----------------------------------------------------
+     Tailwind ships sm/md/lg/xl/2xl but nothing below 40rem, which leaves the
+     whole 480–640px band (large phones, small phones in landscape) sharing a
+     layout with a 320px screen. `xs` fills that gap. */
+  --breakpoint-xs: 30rem;
+
+  /* ---- Motion --------------------------------------------------------- */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quint: cubic-bezier(0.83, 0, 0.17, 1);
+}
+
+/* ---------------------------------------------------------------------------
+   Themes.
+
+   `@theme` above holds the LIGHT values, because light is the default the
+   pre-paint script in index.html resolves to. That means :root is already
+   correct for a first-time visitor, and it is also what renders if scripting
+   is unavailable — otherwise a no-JS visitor would get the light ground from
+   the inline <style> with the dark text tokens on top of it.
+
+   The two blocks below restate each theme in full, so a theme can be scoped to
+   a *subtree* rather than the document: because both are attribute selectors of
+   equal weight, a `data-theme="dark"` element nested inside a light document
+   re-declares the dark tokens for everything under it.
+
+   Only surfaces, text and ink flip. The brand ramp never does: it is the
+   identity, and it reads correctly on both grounds.
+   --------------------------------------------------------------------------- */
+[data-theme='dark'] {
+  --color-void: #050814;
+  --color-abyss: #02040c;
+  --color-panel: #0a0f22;
+  --color-panel-2: #0e142b;
+
+  --color-chalk: #ffffff;
+  --color-mist: #a8b0c4;
+  --color-dim: #7d879f;
+  --color-ink: #ffffff;
+  --color-accent: #df4a94;
+
+  --wash-top: rgba(255, 255, 255, 0.055);
+  --wash-mid: rgba(255, 255, 255, 0.012);
+  --line-soft: rgba(255, 255, 255, 0.075);
+  --line-rule: rgba(255, 255, 255, 0.16);
+  --glass-bg: rgba(12, 17, 38, 0.55);
+  --glass-line: rgba(255, 255, 255, 0.08);
+  --noise-opacity: 0.035;
+  --noise-blend: overlay;
+
+  --grid-line: rgba(255, 255, 255, 0.7);
+  --dial-track: rgba(255, 255, 255, 0.075);
+  --dial-tick: rgba(255, 255, 255, 0.2);
+}
+
+[data-theme='light'] {
+  /* Not pure white. A faint blue-grey ground keeps the panels (which *are*
+     pure white) legible as raised surfaces, and stops the large empty areas
+     from glaring next to the saturated brand ramp. */
+  --color-void: #f5f6fb;
+  --color-abyss: #e8ebf4;
+  --color-panel: #ffffff;
+  --color-panel-2: #f1f3fa;
+
+  /* Measured against --color-void (#f5f6fb):
+       chalk 17.4:1 · mist 7.3:1 · dim 5.6:1 — all clear AA, and chalk/mist
+     clear AAA. dim carries the small monospaced labels, so 4.5:1 was the bar
+     it had to beat rather than 3:1. */
+  --color-chalk: #0a0f22;
+  --color-mist: #49536a;
+  --color-dim: #5b6479;
+  --color-ink: #0a1024;
+  /* 5.1:1 on the white panels, 4.9:1 on the page ground — the display pink
+     only manages 3.8:1 and 3.5:1 there. */
+  --color-accent: #c62f7c;
+
+  /* The dark theme lights panels from the top edge; on white there is no
+     light to add, so the same slot carries a soft downward shade instead. */
+  --wash-top: rgba(10, 16, 36, 0.028);
+  --wash-mid: rgba(10, 16, 36, 0.008);
+  --line-soft: rgba(10, 16, 36, 0.1);
+  --line-rule: rgba(10, 16, 36, 0.16);
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-line: rgba(10, 16, 36, 0.08);
+  /* Overlay-blended noise turns milky on light grounds; multiply keeps it as
+     grain, and it needs far less of it to do the same anti-banding job. */
+  --noise-opacity: 0.02;
+  --noise-blend: multiply;
+
+  /* Dark ink rather than white, so grids and dial tracks stay visible. The
+     alphas run slightly higher than their dark counterparts: dark line work on
+     a light ground reads weaker at matched opacity. */
+  --grid-line: rgba(10, 16, 36, 0.55);
+  --dial-track: rgba(10, 16, 36, 0.12);
+  --dial-tick: rgba(10, 16, 36, 0.24);
+}

@@ -1,9 +1,9 @@
 import { useId, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Plus } from 'lucide-react'
-import { cn } from '@/lib/cn'
-import { EASE, VIEWPORT, fadeUp, stagger } from '@/lib/motion'
-import { faq } from '@/content/site'
+import { cn } from '@/components/shared/cn'
+import { EASE, VIEWPORT, fadeUp, stagger } from '@/components/shared/motion'
+import { faq } from '@/components/shared/content/site'
 import { Eyebrow, SectionShell, SectionTitle } from '@/components/ui/SectionShell'
 import { Button } from '@/components/ui/Button'
 

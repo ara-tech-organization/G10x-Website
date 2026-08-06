@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { VIEWPORT, fadeUp, focusIn } from '@/lib/motion'
+import { VIEWPORT, fadeUp, focusIn } from '@/components/shared/motion'
 
 /**
  * Generic scroll-triggered reveal wrapper.

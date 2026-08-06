@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Moon, Sun } from 'lucide-react'
-import { cn } from '@/lib/cn'
-import { EASE } from '@/lib/motion'
-import { useTheme } from '@/hooks/useTheme'
+import { cn } from '@/components/shared/cn'
+import { EASE } from '@/components/shared/motion'
+import { useTheme } from '@/components/shared/hooks/useTheme'
 
 /**
  * Day / night switch.

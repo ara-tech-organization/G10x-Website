@@ -1,11 +1,12 @@
+import './Process.css'
 import { useEffect, useRef, useState } from 'react'
 import { motion, useScroll, useSpring, useTransform } from 'framer-motion'
-import { cn } from '@/lib/cn'
-import { EASE, VIEWPORT, fadeUp, stagger } from '@/lib/motion'
-import { process } from '@/content/site'
+import { cn } from '@/components/shared/cn'
+import { EASE, VIEWPORT, fadeUp, stagger } from '@/components/shared/motion'
+import { process } from '@/components/shared/content/site'
 import { Eyebrow, SectionTitle } from '@/components/ui/SectionShell'
 import { ArrowGlyph } from '@/components/ui/ArrowGlyph'
-import { useIsTablet } from '@/hooks/useMediaQuery'
+import { useIsTablet } from '@/components/shared/hooks/useMediaQuery'
 
 /**
  * The process, driven as a route.
@@ -133,14 +134,7 @@ function RoadBed({ paintX, speedBlur }) {
 
       {/* Perspective grid floor. */}
       <div
-        className="absolute inset-x-0 bottom-0 h-[42%] opacity-[0.14] [mask-image:linear-gradient(0deg,#000_10%,transparent_90%)]"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(164,56,232,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(164,56,232,0.6) 1px, transparent 1px)',
-          backgroundSize: '90px 90px',
-          transform: 'perspective(440px) rotateX(68deg)',
-          transformOrigin: 'bottom',
-        }}
+        className="absolute inset-x-0 bottom-0 h-[42%] opacity-[0.14] home-process__floor-grid [mask-image:linear-gradient(0deg,#000_10%,transparent_90%)]"
       />
 
       {/* Centre paint — dashes that stream past.
@@ -151,12 +145,9 @@ function RoadBed({ paintX, speedBlur }) {
           width (-5.4 viewports) and so ran off-screen around stage 05, leaving
           the back half of the route with no road markings at all. */}
       <motion.div
-        className="absolute inset-x-0 bottom-[16%] h-[3px] opacity-50"
-        style={{
-          backgroundImage:
-            'repeating-linear-gradient(90deg, var(--color-brand-violet) 0 60px, transparent 60px 130px)',
-          backgroundPositionX: paintX,
-        }}
+        className="home-process__paint absolute inset-x-0 bottom-[16%] h-[3px] opacity-50"
+        // Pattern is in Process.css; only the offset is live.
+        style={{ backgroundPositionX: paintX }}
       />
     </div>
   )
@@ -307,12 +298,7 @@ function ProcessStacked() {
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-full opacity-[0.1]"
-        style={{
-          backgroundImage:
-            'linear-gradient(90deg, rgba(164,56,232,0.6) 1px, transparent 1px)',
-          backgroundSize: '60px 60px',
-        }}
+        className="pointer-events-none absolute inset-x-0 top-0 h-full opacity-[0.1] home-process__rules"
       />
 
       <div className="relative mx-auto w-full max-w-[86rem] px-6 md:px-10">

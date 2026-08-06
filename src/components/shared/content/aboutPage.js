@@ -46,6 +46,45 @@ export const aboutSeo = {
   ].join(', '),
 }
 
+/**
+ * The creation-lab hero.
+ *
+ * Kept apart from `aboutHero` below rather than replacing it: the compounding
+ * field and its plot annotation are still the right opening for a page that
+ * wants to argue about growth, and they remain here intact so that hero can be
+ * put back by swapping one import in `pages/About.jsx`.
+ *
+ * The headline and the two calls to action are the client's, verbatim. The
+ * eyebrow, the caption rail and the scroll cue are new, and they are the only
+ * invented strings on the page — each of them names something already on
+ * screen rather than making a claim the document does not support.
+ */
+export const labHero = {
+  eyebrow: 'Inside the Studio',
+  /* Set as two lines. Carried as an array because each line is masked and
+     revealed separately, and as a plain string because the accessible name
+     must not come out as "We EngineerDigital Experiences". */
+  h1Lines: ['We Engineer', 'Digital Experiences'],
+  h1: 'We Engineer Digital Experiences',
+  lead: 'From strategy and UX to development and AI-powered solutions, we transform ambitious ideas into premium digital products that inspire, engage, and perform.',
+  ctas: [
+    { label: 'Explore Our Journey', href: '#story', primary: true },
+    { label: 'View Our Work', href: '/#work' },
+  ],
+  /* The rail along the foot of the hero. These are captions for the panels
+     orbiting behind them — the room shows the work, the rail names it — so the
+     list is deliberately the same twelve disciplines the scene is built from. */
+  rail: [
+    'Strategy',
+    'UX Research',
+    'Interface Design',
+    'Design Systems',
+    'Engineering',
+    'AI Workflows',
+  ],
+  cue: 'Scroll to enter',
+}
+
 export const aboutHero = {
   eyebrow: 'Who We Are',
   h1: 'About Us',

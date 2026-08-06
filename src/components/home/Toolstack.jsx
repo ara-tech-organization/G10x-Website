@@ -1,6 +1,7 @@
+import './Toolstack.css'
 import { motion } from 'framer-motion'
-import { VIEWPORT, fadeUp, stagger } from '@/lib/motion'
-import { tools } from '@/content/site'
+import { VIEWPORT, fadeUp, stagger } from '@/components/shared/motion'
+import { tools } from '@/components/shared/content/site'
 import { Eyebrow, SectionShell, SectionTitle } from '@/components/ui/SectionShell'
 import { RevealText } from '@/components/ui/Reveal'
 
@@ -21,12 +22,7 @@ export function Toolstack() {
       {/* Blueprint grid. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.055]"
-        style={{
-          backgroundImage:
-            'linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px)',
-          backgroundSize: '48px 48px',
-        }}
+        className="pointer-events-none absolute inset-0 opacity-[0.055] home-toolstack__grid"
       />
       <div
         aria-hidden="true"

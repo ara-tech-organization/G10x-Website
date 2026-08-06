@@ -1,0 +1,19 @@
+/* The About route — lane surface.
+
+   The section's own painted surfaces. These live here rather than in App.css
+   because nothing else on the site draws them, and they were inline `style`
+   objects rebuilt on every render before that.
+
+   Wrapped in `@layer components` so Tailwind utilities on the same element
+   still win, exactly as they did when these were utility classes. */
+
+@layer components {
+  /* Dashed centre paint — the arrow motif repeating down the lane. */
+  .home-about__lane-paint {
+    background-image: repeating-linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-ink) 50%, transparent) 0 14px,
+      transparent 14px 34px
+    );
+  }
+}

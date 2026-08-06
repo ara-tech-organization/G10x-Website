@@ -1,10 +1,10 @@
 import { motion } from 'framer-motion'
-import { fadeUp, stagger } from '@/lib/motion'
+import { fadeUp, stagger } from '@/components/shared/motion'
 import {
   serviceSections,
   servicesHero,
   totalServices,
-} from '@/content/servicesPage'
+} from '@/components/shared/content/servicesPage'
 import { Button } from '@/components/ui/Button'
 import { ArrowGlyph } from '@/components/ui/ArrowGlyph'
 
@@ -123,35 +123,35 @@ export function ServicesHero() {
         </motion.div>
       </div>
 
-      {/* ---- Scene half --------------------------------------------- */}
+      {/* ---- Scene half ---------------------------------------------
+          A clear window and nothing else: no ground of its own, no decoration,
+          so the mark is read against the same surface as the writing opposite
+          and is the only thing in the half competing for attention. The cloud,
+          its illuminated contour and the laser that draws it are all mounted
+          page-wide by `StageCanvas`, which aims them at the anchor below. */}
       <div
         aria-hidden="true"
         className="relative order-1 h-[46svh] overflow-hidden lg:order-2 lg:h-auto"
       >
-        <StaticBackdrop />
-
+        <StageAnchor />
       </div>
     </section>
   )
 }
 
-/** Range rings framing the window onto the stage. */
-function StaticBackdrop() {
+/**
+ * What the page-wide stage measures itself against.
+ *
+ * `StageCanvas` walks the offset chain to find this box and aims the particle
+ * cloud at its centre, so the mark lands on the middle of the column it belongs
+ * to at any viewport size — and follows the column when it becomes a banner
+ * above the copy below `lg`. It paints nothing and must stay free of any
+ * ancestor that transforms, which is why it sits on its own rather than inside
+ * anything decorative.
+ */
+function StageAnchor() {
   return (
     <div className="absolute inset-0 grid place-items-center overflow-hidden">
-      <div className="g-gradient absolute size-[30rem] rounded-full opacity-[0.16] blur-[120px]" />
-      {[1, 0.72, 0.48, 0.28].map((s, i) => (
-        <span
-          key={s}
-          className="absolute size-[30rem] rounded-full border border-brand-violet"
-          style={{ transform: `scale(${s})`, opacity: 0.16 - i * 0.03 }}
-        />
-      ))}
-      {/* What the page-wide stage measures itself against. It shares the rings'
-          box exactly, so the particle wordmark centres on the bullseye rather
-          than on the column — the two are not the same point once the column
-          carries anything else, and the rings are what the eye reads as the
-          centre. */}
       <span
         data-stage-anchor
         className="pointer-events-none absolute size-[30rem] rounded-full"

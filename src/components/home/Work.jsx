@@ -1,13 +1,14 @@
+import './Work.css'
 import { useRef, useState } from 'react'
 import { motion, useMotionValueEvent, useScroll } from 'framer-motion'
 import { MessageCircle, Radio } from 'lucide-react'
-import { cn } from '@/lib/cn'
-import { EASE, VIEWPORT, fadeUp } from '@/lib/motion'
-import { work } from '@/content/site'
+import { cn } from '@/components/shared/cn'
+import { EASE, VIEWPORT, fadeUp } from '@/components/shared/motion'
+import { work } from '@/components/shared/content/site'
 import { Eyebrow, SectionShell, SectionTitle } from '@/components/ui/SectionShell'
 import { Button } from '@/components/ui/Button'
 import { ArrowGlyph } from '@/components/ui/ArrowGlyph'
-import { useIsTablet, usePrefersReducedMotion } from '@/hooks/useMediaQuery'
+import { useIsTablet, usePrefersReducedMotion } from '@/components/shared/hooks/useMediaQuery'
 
 /**
  * Live work as a pinned showcase.
@@ -233,12 +234,7 @@ function Plate({ index }) {
       className="relative grid size-full place-items-center overflow-hidden rounded-[1.75rem] border border-ink/8 bg-abyss"
     >
       <div
-        className="absolute inset-0 opacity-[0.16]"
-        style={{
-          backgroundImage:
-            'linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px)',
-          backgroundSize: '38px 38px',
-        }}
+        className="absolute inset-0 opacity-[0.16] home-work__grid"
       />
 
       <div className="g-gradient absolute size-[18rem] rounded-full opacity-25 blur-[80px]" />

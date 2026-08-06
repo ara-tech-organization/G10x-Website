@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { company } from '@/content/site'
+import { company } from '@/components/shared/content/site'
 
 /**
  * Per-route document head.

@@ -5,9 +5,9 @@ import {
   useScroll,
   useTransform,
 } from 'framer-motion'
-import { cn } from '@/lib/cn'
-import { VIEWPORT, fadeUp, stagger } from '@/lib/motion'
-import { aboutManifesto } from '@/content/aboutPage'
+import { cn } from '@/components/shared/cn'
+import { VIEWPORT, fadeUp, stagger } from '@/components/shared/motion'
+import { aboutManifesto } from '@/components/shared/content/aboutPage'
 import { SectionShell } from '@/components/ui/SectionShell'
 import { ArrowGlyph } from '@/components/ui/ArrowGlyph'
 
@@ -34,6 +34,9 @@ export function NameManifesto() {
 
   return (
     <SectionShell
+      // The hero's "Explore Our Journey" lands here — the first thing the page
+      // has to say once you are out of the room.
+      id="story"
       labelledBy="manifesto-heading"
       className="relative overflow-hidden"
     >

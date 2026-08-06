@@ -1,3 +1,4 @@
+import './Contact.css'
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import {
@@ -9,9 +10,9 @@ import {
   Phone,
   Send,
 } from 'lucide-react'
-import { cn } from '@/lib/cn'
-import { EASE, VIEWPORT, fadeUp, stagger } from '@/lib/motion'
-import { company, contact } from '@/content/site'
+import { cn } from '@/components/shared/cn'
+import { EASE, VIEWPORT, fadeUp, stagger } from '@/components/shared/motion'
+import { company, contact } from '@/components/shared/content/site'
 import { Eyebrow, SectionShell, SectionTitle } from '@/components/ui/SectionShell'
 import { Button } from '@/components/ui/Button'
 import { ArrowGlyph } from '@/components/ui/ArrowGlyph'
@@ -375,12 +376,7 @@ function FinalCta() {
       <div className="absolute inset-0 bg-abyss/72" aria-hidden="true" />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.09]"
-        style={{
-          backgroundImage:
-            'linear-gradient(90deg, var(--grid-line) 1px, transparent 1px)',
-          backgroundSize: '44px 44px',
-        }}
+        className="pointer-events-none absolute inset-0 opacity-[0.09] home-contact__rules"
       />
 
       <div className="relative flex flex-col items-start gap-9 p-9 md:p-14 lg:flex-row lg:items-center lg:justify-between lg:gap-16">

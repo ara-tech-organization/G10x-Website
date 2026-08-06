@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { EASE, VIEWPORT } from '@/lib/motion'
+import { EASE, VIEWPORT } from '@/components/shared/motion'
 import { SectionShell } from '@/components/ui/SectionShell'
 import { Button } from '@/components/ui/Button'
 import { ArrowGlyph } from '@/components/ui/ArrowGlyph'

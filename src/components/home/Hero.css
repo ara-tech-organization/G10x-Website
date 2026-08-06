@@ -1,0 +1,30 @@
+/* Hero — the corridor.
+
+   The section's own painted surfaces. These live here rather than in App.css
+   because nothing else on the site draws them, and they were inline `style`
+   objects rebuilt on every render before that.
+
+   Wrapped in `@layer components` so Tailwind utilities on the same element
+   still win, exactly as they did when these were utility classes. */
+
+@layer components {
+  /* Floor grid in perspective — the road, before the road exists. */
+  .home-hero__floor-grid {
+    background-image:
+      linear-gradient(rgba(164, 56, 232, 0.55) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(164, 56, 232, 0.55) 1px, transparent 1px);
+    background-size: 84px 84px;
+    transform: perspective(420px) rotateX(66deg);
+    transform-origin: bottom;
+  }
+
+  /* Ceiling grid, mirrored — closes the corridor. */
+  .home-hero__ceiling-grid {
+    background-image:
+      linear-gradient(rgba(240, 101, 90, 0.5) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(240, 101, 90, 0.5) 1px, transparent 1px);
+    background-size: 84px 84px;
+    transform: perspective(420px) rotateX(-66deg);
+    transform-origin: top;
+  }
+}

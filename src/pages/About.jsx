@@ -1,13 +1,15 @@
-import { aboutSeo } from '@/content/aboutPage'
-import { aboutSchemas } from '@/content/schema'
-import { OriginHero } from '@/components/about/OriginHero'
-import { NameManifesto } from '@/components/about/NameManifesto'
-import { VisionMission } from '@/components/about/VisionMission'
-import { Leadership } from '@/components/about/Leadership'
-import { BaseBand } from '@/components/about/BaseBand'
-import { AboutCta } from '@/components/about/AboutCta'
-import { usePageMeta } from '@/hooks/usePageMeta'
-import { usePageSchema } from '@/hooks/usePageSchema'
+import { aboutSeo } from '@/components/shared/content/aboutPage'
+import { aboutSchemas } from '@/components/shared/content/schema'
+import {
+  CreationLabHero,
+  NameManifesto,
+  VisionMission,
+  Leadership,
+  BaseBand,
+  AboutCta,
+} from '@/components/about'
+import { usePageMeta } from '@/components/shared/hooks/usePageMeta'
+import { usePageSchema } from '@/components/shared/hooks/usePageSchema'
 
 /**
  * About Us.
@@ -22,9 +24,14 @@ import { usePageSchema } from '@/hooks/usePageSchema'
  * marquee; Services owns the hard split and the signal trace. This page is
  * therefore built from four structures neither of them uses:
  *
- *   1. A hero whose layout is decided by a *diagram* rather than by a grid —
- *      the WebGL field is flat exactly where the type sits and climbs where it
- *      does not, so the composition needs no scrim, no panel and no split.
+ *   1. A hero that is a *room* rather than a banner — the G10X mark in chrome
+ *      and glass over a holographic platform, with the interfaces this studio
+ *      builds orbiting it at three depths and the copy standing in the clearing
+ *      between them. It is the only section on the site that sets its own dark
+ *      ground on both themes, because a lit room has no light-mode version.
+ *      (`OriginHero` — the compounding-growth field this replaced — is still in
+ *      this directory and still correct; swapping the import above puts it
+ *      back.)
  *   2. A manifesto set in ink that fills word by word as you read it, behind a
  *      three-part wordmark drifting at three different rates.
  *   3. Vision and Mission as a hinged diptych in real 3D, cradling open toward
@@ -45,7 +52,7 @@ export function About() {
 
   return (
     <>
-      <OriginHero />
+      <CreationLabHero />
       <NameManifesto />
       <VisionMission />
       <Leadership />

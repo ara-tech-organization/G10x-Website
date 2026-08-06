@@ -1,7 +1,10 @@
+import './Hero.css'
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import {
+  animate,
   motion,
   useMotionTemplate,
+  useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
@@ -9,17 +12,27 @@ import {
   useVelocity,
 } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
-import { EASE, stagger, wordReveal } from '@/lib/motion'
-import { hero } from '@/content/site'
+import { EASE, stagger, wordReveal } from '@/components/shared/motion'
+import { hero } from '@/components/shared/content/site'
 import { Button } from '@/components/ui/Button'
 import { ArrowGlyph } from '@/components/ui/ArrowGlyph'
 import { Marquee } from '@/components/ui/Marquee'
 import { SceneBoundary } from '@/components/ui/SceneBoundary'
-import { usePointerParallax } from '@/hooks/usePointer'
-import { scrollToTarget } from '@/hooks/useLenis'
+import { usePointerParallax } from '@/components/shared/hooks/usePointer'
+import { scrollToTarget } from '@/components/shared/hooks/useLenis'
 
 // three.js lives in its own chunk and only downloads after first paint.
-const HeroScene = lazy(() => import('@/components/three/HeroScene'))
+const HeroScene = lazy(() => import('@/components/shared/three/HeroScene'))
+
+/**
+ * The type's own entrance, in seconds: how long it waits, and how long its
+ * first line then takes to arrive. The corridor is timed against these two
+ * numbers rather than against its own mount, so the environment and the
+ * writing land together. Kept next to the values they mirror —
+ * `stagger(0.1, 0.35)` below, and `wordReveal`'s duration in lib/motion.
+ */
+const TYPE_DELAY = 0.35
+const TYPE_RUN = 1.05
 
 /**
  * The opening shot.
@@ -41,6 +54,14 @@ export function Hero() {
 
   const [sceneReady, setSceneReady] = useState(false)
   const [inView, setInView] = useState(true)
+
+  // When the hero opened. The type's entrance starts on mount, so the
+  // corridor's is measured from the same instant rather than from whenever its
+  // chunk happens to resolve.
+  const openedAt = useRef(0)
+  useEffect(() => {
+    openedAt.current = performance.now()
+  }, [])
 
   const { scrollY, scrollYProgress } = useScroll({
     target: rootRef,
@@ -79,12 +100,30 @@ export function Hero() {
     return () => io.disconnect()
   }, [])
 
-  // Defer the 3D download until the browser is idle.
+  /**
+   * Defer the 3D download until the browser is idle — but not indefinitely.
+   *
+   * Lenis and Motion both hold a permanent rAF loop, and a page that never
+   * stops animating can starve a bare `requestIdleCallback` for seconds: the
+   * callback simply does not fire. That is where the corridor's late arrival
+   * came from, and why it was at its worst clicking through from Services,
+   * where the particle stage is still winding down as this page mounts. The
+   * `timeout` and the plain timer are both backstops — whichever comes first
+   * wins, and the second call is a no-op.
+   */
   useEffect(() => {
     if (reduceMotion) return undefined
-    const schedule = window.requestIdleCallback ?? ((cb) => setTimeout(cb, 220))
-    const id = schedule(() => setSceneReady(true))
-    return () => window.cancelIdleCallback?.(id)
+    const timerId = setTimeout(() => setSceneReady(true), 160)
+    let idleId
+    if (window.requestIdleCallback) {
+      idleId = window.requestIdleCallback(() => setSceneReady(true), {
+        timeout: 120,
+      })
+    }
+    return () => {
+      clearTimeout(timerId)
+      if (idleId !== undefined) window.cancelIdleCallback?.(idleId)
+    }
   }, [reduceMotion])
 
   // Content recedes into the tunnel as the journey begins.
@@ -112,18 +151,13 @@ export function Hero() {
         {sceneReady && !reduceMotion && (
           <SceneBoundary>
             <Suspense fallback={null}>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 1.6, ease: EASE.expo }}
-                className="absolute inset-0"
-              >
+              <CorridorEntrance since={openedAt}>
                 <HeroScene
                   velocity={velocity}
                   pointer={pointer}
                   active={inView}
                 />
-              </motion.div>
+              </CorridorEntrance>
             </Suspense>
           </SceneBoundary>
         )}
@@ -280,6 +314,47 @@ export function Hero() {
 }
 
 /**
+ * The corridor's entrance, timed against the type rather than against itself.
+ *
+ * This only renders once the lazy chunk has resolved — `Suspense` holds the
+ * whole subtree back until then — so this component's first render *is* the
+ * moment the corridor can start to appear, and `since` says how long the
+ * writing has already been on screen by that point.
+ *
+ * Whatever the corridor lost waiting for its chunk, it gives back out of the
+ * fade, so the two still finish together: cached, it waits for the type and
+ * runs the full length; downloaded cold, it starts at once and arrives
+ * briskly. The floor stops that from ever becoming a cut rather than a fade.
+ *
+ * The clock is read once, on mount, and the fade is then driven straight into
+ * a motion value. Declaring the transition as a prop instead would re-read it
+ * on every scroll-driven re-render of the hero and restart the entrance
+ * underneath itself; going through the motion value also keeps the whole
+ * arrival off the React render path, which is where the frame budget is
+ * tightest while the WebGL context is still being built.
+ */
+function CorridorEntrance({ since, children }) {
+  const opacity = useMotionValue(0)
+
+  useEffect(() => {
+    const late = (performance.now() - since.current) / 1000
+    const delay = Math.max(0, TYPE_DELAY - late)
+    const run = animate(opacity, 1, {
+      delay,
+      duration: Math.max(0.55, TYPE_DELAY + TYPE_RUN - late - delay),
+      ease: EASE.expo,
+    })
+    return () => run.stop()
+  }, [opacity, since])
+
+  return (
+    <motion.div style={{ opacity }} className="absolute inset-0">
+      {children}
+    </motion.div>
+  )
+}
+
+/**
  * CSS-only backdrop. Paints instantly, carries the hero before the 3D chunk
  * arrives, and is the permanent background under reduced-motion.
  */
@@ -293,25 +368,11 @@ function StaticBackdrop() {
 
       {/* Floor grid in perspective — the road, before the road exists. */}
       <div
-        className="absolute inset-x-0 bottom-0 h-[55%] opacity-[0.16] [mask-image:linear-gradient(0deg,#000_5%,transparent_85%)]"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(164,56,232,0.55) 1px, transparent 1px), linear-gradient(90deg, rgba(164,56,232,0.55) 1px, transparent 1px)',
-          backgroundSize: '84px 84px',
-          transform: 'perspective(420px) rotateX(66deg)',
-          transformOrigin: 'bottom',
-        }}
+        className="absolute inset-x-0 bottom-0 h-[55%] opacity-[0.16] home-hero__floor-grid [mask-image:linear-gradient(0deg,#000_5%,transparent_85%)]"
       />
       {/* Ceiling grid, mirrored — closes the corridor. */}
       <div
-        className="absolute inset-x-0 top-0 h-[42%] opacity-[0.1] [mask-image:linear-gradient(180deg,#000_5%,transparent_85%)]"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(240,101,90,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(240,101,90,0.5) 1px, transparent 1px)',
-          backgroundSize: '84px 84px',
-          transform: 'perspective(420px) rotateX(-66deg)',
-          transformOrigin: 'top',
-        }}
+        className="absolute inset-x-0 top-0 h-[42%] opacity-[0.1] home-hero__ceiling-grid [mask-image:linear-gradient(180deg,#000_5%,transparent_85%)]"
       />
     </div>
   )

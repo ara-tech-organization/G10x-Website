@@ -1,0 +1,159 @@
+/* The .g-* vocabulary: the shared visual language every page draws on — the
+   brand ramp, panels, glass, eyebrow labels, hairline rules, the chamfer, the
+   edge fades and the grain.
+
+   The bar for living here is *used by more than one section*. A rule used by
+   exactly one section goes in that section's stylesheet instead, which is why
+   the orbital backdrop, the compounding field's mask and the marquee loop are
+   no longer in this file. */
+
+@layer components {
+  /* The signature ramp. One gradient, used with discipline. */
+  .g-gradient {
+    background-image: linear-gradient(
+      100deg,
+      var(--color-brand-purple) 0%,
+      var(--color-brand-violet) 34%,
+      var(--color-brand-pink) 66%,
+      var(--color-brand-coral) 100%
+    );
+  }
+
+  /* Same ramp, deepened. Use wherever white text sits directly on the fill —
+     the display ramp fails WCAG AA at its pink and coral ends. */
+  .g-gradient-fill {
+    background-image: linear-gradient(
+      100deg,
+      var(--color-brand-purple-deep) 0%,
+      var(--color-brand-violet-deep) 34%,
+      var(--color-brand-pink-deep) 66%,
+      var(--color-brand-coral-deep) 100%
+    );
+  }
+
+  .g-gradient-text {
+    background-image: linear-gradient(
+      100deg,
+      var(--color-brand-purple) 0%,
+      var(--color-brand-violet) 30%,
+      var(--color-brand-pink) 62%,
+      var(--color-brand-coral) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    /* Keeps descenders from being clipped by background-clip. */
+    padding-bottom: 0.08em;
+  }
+
+  /* Short-run variant of the gradient text.
+     The four-stop ramp is calibrated for a phrase. Clipped to a two-letter word
+     it compresses almost entirely into its purple end, and the coral that makes
+     the mark recognisable never appears — so a short word gets the back half of
+     the same ramp, opened out to fill it. */
+  .g-gradient-text-short {
+    background-image: linear-gradient(
+      100deg,
+      var(--color-brand-violet) 0%,
+      var(--color-brand-pink) 48%,
+      var(--color-brand-coral) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding-bottom: 0.08em;
+  }
+
+  /* Premium panel: solid base + a single hairline of light on the top edge
+     (a soft shade instead, on the light theme — see --wash-top). */
+  .g-panel {
+    background:
+      linear-gradient(
+        180deg,
+        var(--wash-top) 0%,
+        var(--wash-mid) 42%,
+        transparent 100%
+      ),
+      var(--color-panel);
+    border: 1px solid var(--line-soft);
+  }
+
+  .g-glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(22px) saturate(150%);
+    -webkit-backdrop-filter: blur(22px) saturate(150%);
+    border: 1px solid var(--glass-line);
+  }
+
+  /* ---- The creation lab ------------------------------------------------
+     Three classes, consumed only by components/about/CreationLabHero.jsx.
+     They exist as components rather than as arbitrary utilities at the call
+     site because the same ramp has to appear on the headline, the primary
+     button and the rail, and it must be possible to retune the room in one
+     place. See the token block above for why the lab is not on the brand
+     ramp. */
+
+
+  /* Eyebrow / telemetry label. */
+  .g-label {
+    @apply font-mono text-[0.6875rem] tracking-[0.34em] uppercase;
+  }
+
+  /* Hairline rule that fades at both ends. */
+  .g-rule {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--line-rule) 22%,
+      var(--line-rule) 78%,
+      transparent
+    );
+  }
+}
+
+@layer utilities {
+  /* Machined corner cut. Applied to a 1px outer layer and again to the inner
+     surface, it yields a crisp chamfered border — a plain `border` cannot do
+     this, because clip-path cuts the border along with the box. */
+  .g-chamfer {
+    clip-path: polygon(
+      0 0,
+      calc(100% - 1.75rem) 0,
+      100% 1.75rem,
+      100% 100%,
+      0 100%
+    );
+  }
+
+  .g-edge-fade-x {
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 12%,
+      #000 88%,
+      transparent
+    );
+  }
+
+  .g-edge-fade-b {
+    mask-image: linear-gradient(180deg, #000 55%, transparent 100%);
+  }
+
+
+  .g-perspective {
+    perspective: 1400px;
+    transform-style: preserve-3d;
+  }
+
+  /* Grain: kills banding on the large dark gradients. */
+  .g-noise::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: var(--noise-opacity);
+    mix-blend-mode: var(--noise-blend);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}

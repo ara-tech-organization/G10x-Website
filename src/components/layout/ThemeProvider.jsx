@@ -3,7 +3,7 @@ import {
   THEME_STORAGE_KEY,
   ThemeContext,
   readStoredTheme,
-} from '@/hooks/useTheme'
+} from '@/components/shared/hooks/useTheme'
 
 /**
  * Owns the document's theme attribute and mirrors it to localStorage.

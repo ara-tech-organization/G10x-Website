@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import { EASE } from '@/lib/motion'
+import { EASE } from '@/components/shared/motion'
 import { Eyebrow, SectionShell } from '@/components/ui/SectionShell'
 import { Button } from '@/components/ui/Button'
-import { company } from '@/content/site'
+import { company } from '@/components/shared/content/site'
 
 /**
  * Placeholder for a page in the structure that has not been built yet.

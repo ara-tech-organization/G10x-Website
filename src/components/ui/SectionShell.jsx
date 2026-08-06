@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
-import { cn } from '@/lib/cn'
-import { VIEWPORT, fadeUp, stagger } from '@/lib/motion'
+import { cn } from '@/components/shared/cn'
+import { VIEWPORT, fadeUp, stagger } from '@/components/shared/motion'
 import { ArrowGlyph } from './ArrowGlyph'
 
 /**

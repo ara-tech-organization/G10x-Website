@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
-import { cn } from '@/lib/cn'
-import { VIEWPORT, fadeUp, stagger } from '@/lib/motion'
-import { serviceSections } from '@/content/servicesPage'
+import { cn } from '@/components/shared/cn'
+import { VIEWPORT, fadeUp, stagger } from '@/components/shared/motion'
+import { serviceSections } from '@/components/shared/content/servicesPage'
 import { SectionShell } from '@/components/ui/SectionShell'
 
 const NUMBERED = (() => {

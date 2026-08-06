@@ -1,0 +1,24 @@
+/* About hero — the compounding field's edge mask.
+
+   Lifted out of App.css so the rule that only this section uses lives beside
+   the section that uses it. App.css keeps what is genuinely shared: the theme
+   tokens, the base layer and the .g-* vocabulary every page draws on. */
+
+@layer utilities {
+  /* The About hero's compounding field.
+
+     The field owns its own band, so it needs no scrim and no cut-out — only
+     edges that dissolve rather than stop. The vertical fade is asymmetric on
+     purpose: the top has to melt into the copy above it, while the bottom sits
+     just over the axis rule and is trimmed far less, so the flat baseline stays
+     legible as a line. The two gradients are intersected, which is what lets
+     the horizontal and vertical fades compose instead of overriding one
+     another. */
+  .g-field-mask {
+    mask-image:
+      linear-gradient(180deg, transparent 0%, #000 26%, #000 94%, transparent 100%),
+      linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+    mask-composite: intersect;
+    -webkit-mask-composite: source-in;
+  }
+}

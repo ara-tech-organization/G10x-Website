@@ -1,0 +1,19 @@
+/* Pricing — the panel ground.
+
+   The section's own painted surfaces. These live here rather than in App.css
+   because nothing else on the site draws them, and they were inline `style`
+   objects rebuilt on every render before that.
+
+   Wrapped in `@layer components` so Tailwind utilities on the same element
+   still win, exactly as they did when these were utility classes. */
+
+@layer components {
+  .home-pricing__rules {
+    background-image: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-ink) 70%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 56px 56px;
+  }
+}

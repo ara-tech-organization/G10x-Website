@@ -1,0 +1,59 @@
+/* Typeface. Self-hosted so there is no third-party request on the critical
+   path; the licence sits beside the files in assets/fonts. */
+
+@import 'tailwindcss';
+
+/* Open Sauce Sans — the typeface used across the reference experience.
+   Self-hosted (SIL OFL, licence in src/assets/fonts/LICENSE), so there is no
+   third-party request on the critical path.
+
+   These files are checked in rather than imported from @fontsource because
+   that package (v5.3.0) publishes a CORRUPT latin-400-normal.woff2: it begins
+   with PostScript Type 1 data instead of the wOF2 magic, so browsers reject it
+   with an OTS parsing error and the body weight silently falls back to
+   system-ui. Its .woff for the same weight is valid, hence the split below.
+   Weights 500–900 ship valid woff2. Italics are omitted — nothing uses them.
+
+   If the upstream package is ever fixed, weight 400 can move back to woff2. */
+@font-face {
+  font-family: 'Open Sauce Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../../assets/fonts/open-sauce-sans-latin-400-normal.woff') format('woff');
+}
+@font-face {
+  font-family: 'Open Sauce Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../../../assets/fonts/open-sauce-sans-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Open Sauce Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../../../assets/fonts/open-sauce-sans-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Open Sauce Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../../assets/fonts/open-sauce-sans-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Open Sauce Sans';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('../../../assets/fonts/open-sauce-sans-latin-800-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Open Sauce Sans';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('../../../assets/fonts/open-sauce-sans-latin-900-normal.woff2') format('woff2');
+}

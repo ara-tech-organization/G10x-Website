@@ -1,8 +1,8 @@
 import { motion } from 'framer-motion'
 import { MapPin } from 'lucide-react'
-import { EASE, VIEWPORT, fadeUp, stagger } from '@/lib/motion'
-import { company } from '@/content/site'
-import { aboutBase } from '@/content/aboutPage'
+import { EASE, VIEWPORT, fadeUp, stagger } from '@/components/shared/motion'
+import { company } from '@/components/shared/content/site'
+import { aboutBase } from '@/components/shared/content/aboutPage'
 import { SectionShell } from '@/components/ui/SectionShell'
 
 /**

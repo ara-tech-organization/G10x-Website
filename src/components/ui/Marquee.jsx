@@ -1,4 +1,5 @@
-import { cn } from '@/lib/cn'
+import './Marquee.css'
+import { cn } from '@/components/shared/cn'
 
 /**
  * Infinite marquee, CSS-driven so it costs nothing on the main thread.
@@ -9,7 +10,7 @@ import { cn } from '@/lib/cn'
  * `role="marquee"` — that role is a live region, and this is decorative motion
  * over static content, not an announcement.
  *
- * The keyframes live in index.css (`g-marquee`) so several marquees on one page
+ * The keyframes live in App.css (`g-marquee`) so several marquees on one page
  * share a single rule instead of injecting a <style> block each.
  */
 

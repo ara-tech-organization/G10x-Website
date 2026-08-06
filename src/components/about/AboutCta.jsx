@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
-import { EASE, VIEWPORT } from '@/lib/motion'
-import { company } from '@/content/site'
-import { aboutCta } from '@/content/aboutPage'
+import { EASE, VIEWPORT } from '@/components/shared/motion'
+import { company } from '@/components/shared/content/site'
+import { aboutCta } from '@/components/shared/content/aboutPage'
 import { SectionShell } from '@/components/ui/SectionShell'
 import { Button } from '@/components/ui/Button'
 

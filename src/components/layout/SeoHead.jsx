@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { allSchemas, homeOnlySchemas } from '@/content/schema'
+import { allSchemas, homeOnlySchemas } from '@/components/shared/content/schema'
 
 /**
  * Structured data.

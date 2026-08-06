@@ -1,4 +1,4 @@
-import { cn } from '@/lib/cn'
+import { cn } from '@/components/shared/cn'
 import lightWebp320 from '@/assets/optimized/logo-light-320.webp'
 import lightWebp640 from '@/assets/optimized/logo-light-640.webp'
 import lightPng640 from '@/assets/optimized/logo-light-640.png'

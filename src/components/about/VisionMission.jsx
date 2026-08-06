@@ -5,12 +5,12 @@ import {
   useScroll,
   useTransform,
 } from 'framer-motion'
-import { cn } from '@/lib/cn'
-import { EASE, VIEWPORT, fadeUp, stagger } from '@/lib/motion'
-import { visionMission } from '@/content/aboutPage'
+import { cn } from '@/components/shared/cn'
+import { EASE, VIEWPORT, fadeUp, stagger } from '@/components/shared/motion'
+import { visionMission } from '@/components/shared/content/aboutPage'
 import { SectionShell } from '@/components/ui/SectionShell'
 import { ArrowGlyph } from '@/components/ui/ArrowGlyph'
-import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { useMediaQuery } from '@/components/shared/hooks/useMediaQuery'
 
 /**
  * Two statements that belong together, shown as one object.

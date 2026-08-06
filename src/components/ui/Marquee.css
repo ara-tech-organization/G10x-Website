@@ -1,0 +1,16 @@
+/* Marquee — the shared scroll loop.
+
+   Lifted out of App.css so the rule that only this section uses lives beside
+   the section that uses it. App.css keeps what is genuinely shared: the theme
+   tokens, the base layer and the .g-* vocabulary every page draws on. */
+
+/* Shared marquee loop. Translating the duplicated pair by exactly -50% is what
+   makes the seam invisible. Declared once, reused by every <Marquee />. */
+@keyframes g-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}

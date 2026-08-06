@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
-import { VIEWPORT, fadeUp } from '@/lib/motion'
-import { industries } from '@/content/site'
+import { VIEWPORT, fadeUp } from '@/components/shared/motion'
+import { industries } from '@/components/shared/content/site'
 import { Eyebrow, SectionShell, SectionTitle } from '@/components/ui/SectionShell'
 import { RevealText } from '@/components/ui/Reveal'
 import { Button } from '@/components/ui/Button'

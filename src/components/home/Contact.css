@@ -1,0 +1,20 @@
+/* Contact — the closing panel.
+
+   The section's own painted surfaces. These live here rather than in App.css
+   because nothing else on the site draws them, and they were inline `style`
+   objects rebuilt on every render before that.
+
+   Wrapped in `@layer components` so Tailwind utilities on the same element
+   still win, exactly as they did when these were utility classes. */
+
+@layer components {
+  /* Vertical rules under the final call to action. */
+  .home-contact__rules {
+    background-image: linear-gradient(
+      90deg,
+      var(--grid-line) 1px,
+      transparent 1px
+    );
+    background-size: 44px 44px;
+  }
+}

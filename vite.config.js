@@ -2,7 +2,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { company, seo } from './src/content/site.js'
+import { company, seo } from './src/components/shared/content/site.js'
 
 /**
  * Stamp the document head into index.html at build time.

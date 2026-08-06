@@ -7,23 +7,32 @@ import {
 } from 'framer-motion'
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronDown, Menu, Phone, X } from 'lucide-react'
-import { cn } from '@/lib/cn'
-import { EASE } from '@/lib/motion'
-import { company } from '@/content/site'
-import { primaryNav, serviceGroups } from '@/content/navigation'
+import { cn } from '@/components/shared/cn'
+import { EASE } from '@/components/shared/motion'
+import { company } from '@/components/shared/content/site'
+import { primaryNav, serviceGroups } from '@/components/shared/content/navigation'
 import { LogoLink } from '@/components/ui/Logo'
 import { Button } from '@/components/ui/Button'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
-import { useTheme } from '@/hooks/useTheme'
+import { useTheme } from '@/components/shared/hooks/useTheme'
+import { useDarkSectionActive } from '@/components/shared/hooks/useDarkSection'
 
 /**
  * Site navigation, built from the page structure in `content/navigation.js`.
  *
- * Behaviour: transparent over the hero, then settling onto the same dark ground
- * as the footer once the hero has scrolled past. The bar stays pinned for the
- * whole page — an auto-hiding header saves a strip of viewport but takes the
- * nav and the phone number away exactly when someone is reading a section and
- * might want to act on it.
+ * Behaviour: transparent at the very top of any page, then settling onto the
+ * same dark ground as the footer as soon as the page is scrolled — on every
+ * route, whatever that page's hero happens to be. The bar stays pinned for the
+ * whole page: an auto-hiding header saves a strip of viewport but takes the nav
+ * and the phone number away exactly when someone is reading a section and might
+ * want to act on it.
+ *
+ * The settled state used to wait for the hero's bottom edge to pass under the
+ * bar, watched with an IntersectionObserver on `#top`. That gave every page a
+ * full viewport of transparent header, and on the light-themed pages the nav sat
+ * unfilled over the hero art for the whole of it. One scroll threshold instead:
+ * it fires within the first 40px on every route, needs no per-page anchor, and
+ * cannot behave differently on a page that happens not to have a `#top`.
  *
  * In the settled state the bar carries `data-theme="dark"`, which is what lets
  * one attribute re-colour the links, the phone pill and the hairlines to suit
@@ -34,42 +43,27 @@ export function Header() {
   const { isLight } = useTheme()
   const location = useLocation()
 
-  const [condensed, setCondensed] = useState(false)
-  const [pastHero, setPastHero] = useState(false)
+  // One threshold drives both: the bar condenses and settles onto its dark
+  // ground together, so it reads as a single change of state rather than two.
+  const [settled, setSettled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [megaOpen, setMegaOpen] = useState(false)
 
-  // Whether this page has a hero to measure the transparent phase against.
-  const hasHero = useRef(true)
+  /* True while a section that sets its own dark ground — the About page's
+     creation lab — is the thing directly under the bar. At rest the bar has no
+     ground of its own, so what is behind it decides how it has to be drawn. */
+  const overDark = useDarkSectionActive()
+
+  /* The one predicate the bar's appearance hangs off. Three unrelated reasons
+     to be dark, resolved once so the ground, the tokens and the lockup can
+     never disagree — which they did when each tested its own combination. */
+  const dark = settled || megaOpen || overDark
+
   const megaTimer = useRef(null)
 
   useMotionValueEvent(scrollY, 'change', (y) => {
-    setCondensed(y > 40)
-    // Pages without a hero have no transparent phase to protect, so the bar
-    // settles as soon as the page moves at all.
-    if (!hasHero.current) setPastHero(y > 40)
+    setSettled(y > 40)
   })
-
-  /**
-   * Watch the hero rather than a pixel threshold: it is `100svh`, so any
-   * hard-coded number would be wrong on every viewport but the one it was
-   * measured on. The negative top margin shrinks the observer root by the
-   * header's own height, so the switch lands as the hero's bottom edge slides
-   * under the bar. It tracks the *condensed* height, since by the time the hero
-   * is leaving the bar has long since condensed.
-   */
-  useEffect(() => {
-    const hero = document.getElementById('top')
-    hasHero.current = Boolean(hero)
-    if (!hero) return
-
-    const io = new IntersectionObserver(
-      ([entry]) => setPastHero(!entry.isIntersecting),
-      { rootMargin: '-60px 0px 0px 0px', threshold: 0 },
-    )
-    io.observe(hero)
-    return () => io.disconnect()
-  }, [])
 
   // Lock the page behind the mobile sheet.
   useEffect(() => {
@@ -130,29 +124,37 @@ export function Header() {
         <div
           // Scoped here rather than on <header> so the mobile sheet, a sibling,
           // stays on the page theme where it belongs.
-          data-theme={pastHero || megaOpen ? 'dark' : undefined}
+          data-theme={dark ? 'dark' : undefined}
           className={cn(
             'transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
-            condensed ? 'py-2' : 'py-3',
-            pastHero || megaOpen
+            // The settled bar carries every page for all but its first 40px,
+            // so it is the one that has to feel substantial rather than the one
+            // at rest. Both states therefore sit on the same padding and the
+            // condense is expressed through the lockup and the ground instead —
+            // trimming the padding as well took the scrolled bar down to 70px,
+            // which read as a strip rather than as the site's frame.
+            'py-4',
+            settled || megaOpen
               ? 'border-b border-ink/8 bg-abyss'
               : 'border-b border-transparent',
           )}
         >
           <div className="mx-auto flex w-full max-w-[86rem] items-center justify-between gap-6 px-6 md:px-10 lg:px-14">
             {/* The brand ships two lockups; "dark" is the navy one, drawn for
-                light surfaces. Names refer to the artwork, not the theme. Past
-                the hero the bar is dark whatever the page theme, so the navy
-                wordmark would disappear into it. */}
+                light surfaces. Names refer to the artwork, not the theme. Once
+                settled — or over a section with a dark ground of its own — the
+                bar is dark whatever the page theme, so the navy wordmark would
+                disappear into it. This is the half of the bar CSS cannot reach:
+                it is a choice between two image files, not a colour. */}
             {/* The lockup is 640×263, so its width is what actually sets the
                 bar's height — at 10rem it stood 66px tall on its own and no
                 amount of padding trimming would have shown. */}
             <LogoLink
-              variant={pastHero || megaOpen || !isLight ? 'light' : 'dark'}
+              variant={dark || !isLight ? 'light' : 'dark'}
               imgClassName={cn(
                 'transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]',
-                condensed
-                  ? 'w-[6.25rem] md:w-[6.75rem]'
+                settled
+                  ? 'w-[6.75rem] md:w-[7.25rem]'
                   : 'w-[7.25rem] md:w-[8rem]',
               )}
             />

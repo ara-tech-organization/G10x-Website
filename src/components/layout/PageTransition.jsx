@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { EASE } from '@/lib/motion'
+import { EASE } from '@/components/shared/motion'
 
 /**
  * Route transition: a perspective push, and nothing else.

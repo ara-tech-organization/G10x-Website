@@ -1,12 +1,12 @@
 import { useRef } from 'react'
 import { motion, useInView } from 'framer-motion'
-import { cn } from '@/lib/cn'
-import { CountUp } from '@/lib/countUp'
-import { EASE, VIEWPORT, fadeUp, stagger } from '@/lib/motion'
-import { telemetry } from '@/content/site'
+import { cn } from '@/components/shared/cn'
+import { CountUp } from '@/components/shared/countUp'
+import { EASE, VIEWPORT, fadeUp, stagger } from '@/components/shared/motion'
+import { telemetry } from '@/components/shared/content/site'
 import { Eyebrow, SectionShell, SectionTitle } from '@/components/ui/SectionShell'
 import { RevealText } from '@/components/ui/Reveal'
-import { usePrefersReducedMotion } from '@/hooks/useMediaQuery'
+import { usePrefersReducedMotion } from '@/components/shared/hooks/useMediaQuery'
 
 /**
  * The instrument cluster.

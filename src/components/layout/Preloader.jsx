@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { EASE } from '@/lib/motion'
+import { EASE } from '@/components/shared/motion'
 import { Logo } from '@/components/ui/Logo'
-import { useTheme } from '@/hooks/useTheme'
+import { useTheme } from '@/components/shared/hooks/useTheme'
 
 /**
  * Ignition sequence.

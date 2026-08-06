@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpRight } from 'lucide-react'
-import { cn } from '@/lib/cn'
-import { EASE, VIEWPORT, fadeUp, stagger } from '@/lib/motion'
-import { services } from '@/content/site'
+import { cn } from '@/components/shared/cn'
+import { EASE, VIEWPORT, fadeUp, stagger } from '@/components/shared/motion'
+import { services } from '@/components/shared/content/site'
 import { Eyebrow, SectionShell, SectionTitle } from '@/components/ui/SectionShell'
 import { RevealText } from '@/components/ui/Reveal'
 import { ArrowGlyph } from '@/components/ui/ArrowGlyph'
-import { useIsTablet } from '@/hooks/useMediaQuery'
+import { useIsTablet } from '@/components/shared/hooks/useMediaQuery'
 
 /**
  * Services as a command console.

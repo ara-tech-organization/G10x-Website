@@ -1,7 +1,8 @@
+import './About.css'
 import { useRef } from 'react'
 import { motion, useScroll, useSpring, useTransform } from 'framer-motion'
-import { EASE, VIEWPORT, fadeUp, stagger } from '@/lib/motion'
-import { about } from '@/content/site'
+import { EASE, VIEWPORT, fadeUp, stagger } from '@/components/shared/motion'
+import { about } from '@/components/shared/content/site'
 import { Eyebrow, SectionShell, SectionTitle } from '@/components/ui/SectionShell'
 import { Button } from '@/components/ui/Button'
 import { ArrowGlyph } from '@/components/ui/ArrowGlyph'
@@ -14,7 +15,7 @@ import { RevealText } from '@/components/ui/Reveal'
  * scroll and each marker lights up as it is passed. The copy stays sticky on
  * the left so the story and the journey advance together.
  */
-export function AboutSection() {
+export function About() {
   const trackRef = useRef(null)
   const { scrollYProgress } = useScroll({
     target: trackRef,
@@ -134,11 +135,7 @@ function Highway({ progress }) {
 
       {/* Dashed centre paint — the arrow motif repeating down the lane. */}
       <div
-        className="absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 opacity-30"
-        style={{
-          backgroundImage:
-            'repeating-linear-gradient(180deg, color-mix(in srgb, var(--color-ink) 50%, transparent) 0 14px, transparent 14px 34px)',
-        }}
+        className="absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 opacity-30 home-about__lane-paint"
       />
 
       {/* Travelled distance, filled in the brand ramp. */}

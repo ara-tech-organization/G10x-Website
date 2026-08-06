@@ -5,11 +5,11 @@ import {
   useReducedMotion,
   useScroll,
 } from 'framer-motion'
-import { EASE } from '@/lib/motion'
+import { EASE } from '@/components/shared/motion'
 import { SceneBoundary } from '@/components/ui/SceneBoundary'
-import { useTheme } from '@/hooks/useTheme'
+import { useTheme } from '@/components/shared/hooks/useTheme'
 
-const GrowthField = lazy(() => import('@/components/three/GrowthField'))
+const GrowthField = lazy(() => import('@/components/shared/three/GrowthField'))
 
 /**
  * Mounts the About page's compounding field inside its hero.

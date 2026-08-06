@@ -1,7 +1,8 @@
+import './Pricing.css'
 import { motion } from 'framer-motion'
 import { Check } from 'lucide-react'
-import { EASE, VIEWPORT, fadeUp, stagger } from '@/lib/motion'
-import { pricing } from '@/content/site'
+import { EASE, VIEWPORT, fadeUp, stagger } from '@/components/shared/motion'
+import { pricing } from '@/components/shared/content/site'
 import { Eyebrow, SectionShell, SectionTitle } from '@/components/ui/SectionShell'
 import { Button } from '@/components/ui/Button'
 
@@ -43,12 +44,7 @@ export function Pricing() {
           />
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-[0.05]"
-            style={{
-              backgroundImage:
-                'linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 70%, transparent) 1px, transparent 1px)',
-              backgroundSize: '56px 56px',
-            }}
+            className="pointer-events-none absolute inset-0 opacity-[0.05] home-pricing__rules"
           />
 
           <div className="relative grid gap-12 lg:grid-cols-[1.25fr_1fr] lg:items-end lg:gap-20">

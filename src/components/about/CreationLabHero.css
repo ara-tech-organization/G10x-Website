@@ -1,0 +1,37 @@
+/* About hero — the creation lab's ground.
+
+   Lifted out of App.css so the rule that only this section uses lives beside
+   the section that uses it. App.css keeps what is genuinely shared: the theme
+   tokens, the base layer and the .g-* vocabulary every page draws on.
+
+   There is only one rule left here. The lab used to carry its own gold/blue
+   accent set and needed three: a headline ramp, a button fill and this. It is
+   now lit by the G10X mark's own colours, so the headline takes
+   `.g-gradient-text` and the button takes the standard primary fill — the same
+   ramp as every other page. One less palette, and one less thing to keep in
+   step. */
+
+@layer components {
+  /* The room, before WebGL — a dark space with the mark's light pooled where
+     the mark will hang and the ramp's cool end washing up from the floor.
+
+     Painted in CSS rather than left to the canvas because this is what the
+     hero *is* under `prefers-reduced-motion`, on a scene-load failure, and for
+     the second or two before the scene is deferred in. It has to be a finished
+     composition on its own, not a placeholder. */
+  .g-lab-ground {
+    background:
+      radial-gradient(
+        70% 52% at 50% 32%,
+        rgba(240, 101, 90, 0.13) 0%,
+        rgba(223, 74, 148, 0.07) 38%,
+        transparent 72%
+      ),
+      radial-gradient(
+        120% 80% at 50% 118%,
+        rgba(124, 47, 244, 0.14) 0%,
+        transparent 62%
+      ),
+      linear-gradient(180deg, #070a1a 0%, #050814 46%, #02030a 100%);
+  }
+}
