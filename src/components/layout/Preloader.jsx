@@ -85,13 +85,27 @@ export function Preloader({ onComplete }) {
     }
   }, [])
 
-  // Hand off once the bar is full and the minimum beat has elapsed.
+  /**
+   * Hand off once the bar is full, waiting out the rest of the minimum beat.
+   *
+   * The wait has to be *scheduled* rather than checked, because this effect
+   * only re-runs when `progress` changes and `progress` stops changing. It
+   * converges on 1 and is then clamped to exactly 1, so every later tick calls
+   * `setProgress(1)` — React compares with Object.is, skips the re-render, and
+   * the effect is never invoked again. On a warm cache the bar filled at about
+   * 1.2s, inside the 1900ms minimum, so the old early return was the last thing
+   * this component ever did: the curtain stayed up and the page underneath
+   * stayed scroll-locked, on roughly one load in six.
+   */
   useEffect(() => {
-    if (!startedAt.current) return
-    if (progress < 0.995) return
-    if (Date.now() - startedAt.current < MIN_DURATION) return
-    if (phase !== 'loading') return
-    const t = setTimeout(() => setPhase('exiting'), reduceMotion ? 0 : 260)
+    if (phase !== 'loading') return undefined
+    if (progress < 0.995) return undefined
+    const elapsed = startedAt.current ? Date.now() - startedAt.current : 0
+    const remaining = Math.max(0, MIN_DURATION - elapsed)
+    const t = setTimeout(
+      () => setPhase('exiting'),
+      remaining + (reduceMotion ? 0 : 260),
+    )
     return () => clearTimeout(t)
   }, [progress, reduceMotion, phase])
 

@@ -14,7 +14,7 @@ import { RevealText } from '@/components/ui/Reveal'
  * scroll and each marker lights up as it is passed. The copy stays sticky on
  * the left so the story and the journey advance together.
  */
-export function About() {
+export function AboutSection() {
   const trackRef = useRef(null)
   const { scrollYProgress } = useScroll({
     target: trackRef,

@@ -17,6 +17,10 @@ const ADDRESS = {
 export const organizationSchema = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
+  // Stable identity. Page-scoped graphs (the About page's Person node) point at
+  // this `@id` rather than restating the organisation, so a crawler reads one
+  // company with an employee instead of two companies with the same name.
+  '@id': `${company.url}#organization`,
   name: company.name,
   alternateName: company.short,
   url: company.url,
@@ -106,10 +110,73 @@ export const breadcrumbSchema = {
   ],
 }
 
+/**
+ * Entities that describe the *home page* specifically rather than the site.
+ *
+ * FAQPage is the important one: Google's structured-data policy is that the
+ * questions must be visibly on the page carrying the markup. The FAQ section
+ * lives on Home, so emitting this on /about-us or /services would be markup for
+ * content that is not there.
+ */
+export const homeOnlySchemas = [faqSchema, breadcrumbSchema]
+
+/** Site-wide identity — correct on every route. */
 export const allSchemas = [
   organizationSchema,
   localBusinessSchema,
   websiteSchema,
-  faqSchema,
-  breadcrumbSchema,
+]
+
+/* -------------------------------------------------------------------------- */
+/* Per-page graphs                                                             */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * About Us — the document asks for Organization (with `founder`), Person and
+ * BreadcrumbList.
+ *
+ * Organization is already in the site-wide graph above, so it is referenced by
+ * `@id` here instead of being repeated; the Person node closes the loop with
+ * `worksFor`, which is what makes the founder relationship legible from either
+ * direction.
+ */
+export const aboutSchemas = [
+  {
+    '@type': 'AboutPage',
+    '@id': `${company.url}about-us#webpage`,
+    url: `${company.url}about-us`,
+    name: 'About Us | G10X Private Limited',
+    description:
+      'Discover the story, mission, and people behind G10X Private Limited, a digital marketing agency built on transparency, strategy, and measurable results.',
+    about: { '@id': `${company.url}#organization` },
+    primaryImageOfPage: `${company.url}assets/g10x-logo.png`,
+  },
+  {
+    '@type': 'Person',
+    '@id': `${company.url}#mehala-kumar`,
+    name: company.founder.name,
+    jobTitle: company.founder.role,
+    worksFor: { '@id': `${company.url}#organization` },
+    knowsAbout: [
+      'Digital Growth Strategy',
+      'Client Relationship & Trust',
+      'SEO & Paid Media Oversight',
+      'Brand Positioning',
+      'Team Development',
+    ],
+    address: ADDRESS,
+  },
+  {
+    '@type': 'BreadcrumbList',
+    '@id': `${company.url}about-us#breadcrumb`,
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: company.url },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'About Us',
+        item: `${company.url}about-us`,
+      },
+    ],
+  },
 ]
