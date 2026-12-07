@@ -2,13 +2,17 @@ import { useEffect, useRef, useState } from 'react'
 import { traceWordmark } from '@/components/shared/three/wordmark'
 
 /**
- * The illuminated contour on the G10X mark, and the laser that draws it.
+ * The G10X mark: glass letterforms, and the one arrow that lights them.
  *
- * A thin gradient outline sits on every letter — following the curves and the
- * corners of the actual typeface, because the paths are traced out of the same
- * raster the particles are sampled from. A small arrow then rides that outline,
- * letter by letter: the whole of the G, then the 1, then the 0, then the X, and
- * round again, dragging a glowing trail that fades behind it.
+ * Every letter is filled in the logo ramp. The neon over it is not switched on
+ * — it is *drawn*: a single arrow walks the outline of the G and the tube burns
+ * in behind it, then the 1, then the 0, then the X, until the whole sign is
+ * lit. Then it comes round and lays each letter in again, without ever going
+ * dark, so the mark is never caught mid-nothing.
+ *
+ * The letterforms follow the curves and corners of the actual typeface, traced
+ * out of the same raster the particle stage is sampled from, so the two can
+ * never disagree.
  *
  * It lives beside the canvas rather than inside the hero for one reason. The
  * mark's position and scale are solved every frame against the camera's
@@ -16,23 +20,47 @@ import { traceWordmark } from '@/components/shared/three/wordmark'
  * writes it to. Reproducing the projection here would put two copies of it in
  * the codebase, and they would disagree the first time either was touched.
  *
- * Everything that moves is written straight to the DOM from one rAF loop —
- * transforms, stroke widths and dash offsets. No React render happens after the
- * outline has been traced.
+ * After the outline has been traced no React render happens again: the whole
+ * animation is transforms, stroke widths and dash offsets written straight to
+ * the DOM from one rAF loop.
  */
 
-/** How fast the laser travels, in ink units per second. */
-const SPEED = 6.4
-/** How long it takes to cross the gap from one letter to the next, in seconds. */
-const HOP = 0.45
-/** The lit segment behind the head, in ink units. */
-const TRAIL = 1.6
-/** Contour and laser weights, in device pixels. Solved into ink units per
- *  frame: an ancestor CSS scale is applied after rasterisation, so it takes the
- *  stroke with it and `non-scaling-stroke` cannot help here. */
-const HAIRLINE = 1.15
-const BLOOM = 5
-const LASER = 2.3
+/**
+ * Ink units per SVG user unit.
+ *
+ * The mark is about eight ink units across. Authored at 1:1 that makes an SVG
+ * viewport eight *CSS pixels* wide which then has to be scaled up eighty-fold
+ * to reach the page — and at that magnification the sub-pixel rounding of a
+ * tiny viewport becomes a visible offset: the painted contour landed some
+ * twenty pixels adrift of its own layout box, which is what put it off the
+ * letters. Authoring a hundred times larger makes every dimension a round
+ * number, leaves the CSS scale below 1, and rasterises far better besides.
+ */
+const U = 100
+
+/**
+ * The tube, in device pixels.
+ *
+ * Neon is three passes, not one. A wide blurred halo in the letter's own colour
+ * is the light thrown onto everything around the glass; a narrower saturated
+ * pass is the tube itself; a thin near-white core is the arc burning inside it.
+ * A single stroke, however bright, only ever reads as a drawn line — it is the
+ * falloff between the three that reads as light.
+ *
+ * Solved into user units every frame: an ancestor CSS scale is applied after
+ * rasterisation, so it takes the stroke with it and `non-scaling-stroke` cannot
+ * help here.
+ */
+const HALO = 24
+const TUBE = 7
+const CORE = 2.2
+/** What each pass sits at when it is fully lit. */
+const ALPHA = { halo: 0.55, tube: 0.9, core: 0.95, arrow: 0.95 }
+
+/** How fast the arrow walks a letter, in ink units per second. */
+const SPEED = 3.4
+/** How long it takes to cross from one letter to the next, in seconds. */
+const HOP = 0.4
 
 const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
@@ -51,7 +79,7 @@ export function WordmarkTrace({ focus }) {
         if (traced.letters.length) setMark(traced)
       } catch {
         // A blocked canvas readback is not worth taking the page down for —
-        // the particles carry the mark perfectly well on their own.
+        // the particle stage carries the mark perfectly well on its own.
       }
     }
     if (document.fonts?.ready) document.fonts.ready.then(trace)
@@ -68,28 +96,68 @@ export function WordmarkTrace({ focus }) {
 function Trace({ mark, focus }) {
   const frame = useRef(null)
   const arrow = useRef(null)
-  const weights = useRef({})
-  const trails = useRef([])
+  const groups = useRef({})
+  const rails = useRef([])
+  const tubes = useRef({ halo: [], tube: [], core: [] })
 
   useEffect(() => {
     const box = frame.current
-    const paths = trails.current.filter(Boolean)
-    if (!box || paths.length !== mark.letters.length) return undefined
+    const paths = rails.current.filter(Boolean)
+    const count = mark.letters.length
+    if (!box || paths.length !== count) return undefined
 
-    // Measured once: `getTotalLength` walks the path data, which is not
-    // something to be asking for sixty times a second.
-    const legs = paths.map((path) => {
-      const len = path.getTotalLength()
-      return { path, len, run: len / SPEED }
+    /**
+     * Measured once. `getTotalLength` walks the path data and is not something
+     * to be asking for sixty times a second.
+     *
+     * Two lengths per letter, and they are not the same number. The arrow rides
+     * the silhouette; the tube is drawn on the full contour, counters included.
+     * So the arrow's progress along its rail is carried across as a *fraction*
+     * and each tube is scrubbed by that — which is also what lights the bowl of
+     * the G and the middle of the 0 towards the end of their own letter rather
+     * than at some unrelated moment.
+     */
+    const legs = paths.map((path, i) => {
+      const rail = path.getTotalLength()
+      const lit = tubes.current.halo[i]?.getTotalLength() ?? rail
+      return { path, rail, lit, run: rail / SPEED }
     })
     const cycle = legs.reduce((t, leg) => t + leg.run + HOP, 0)
 
-    // Dashed in each path's own units, so the lit segment is the same length on
-    // every letter however long that letter's outline happens to be.
-    for (const leg of legs) {
-      leg.path.style.strokeDasharray = `${TRAIL} ${leg.len + TRAIL}`
-      leg.path.style.strokeDashoffset = String(leg.len)
-      leg.path.style.opacity = '0'
+    /**
+     * Scrub every tube to where the arrow has got to.
+     *
+     * Behind the arrow the letters are drawn. Ahead of it they are drawn too —
+     * from the lap before — which is what keeps the sign alight instead of
+     * going dark and starting over: the arrow simply comes round and lays each
+     * letter in again. Only on the very first lap is there nothing there yet.
+     */
+    const scrub = (active, fraction, ahead) => {
+      for (let i = 0; i < count; i++) {
+        const f = i === active ? fraction : i < active ? 1 : ahead
+        const dash = `${legs[i].lit} ${legs[i].lit}`
+        const off = String(legs[i].lit * (1 - f))
+        for (const layer of ['halo', 'tube', 'core']) {
+          const node = tubes.current[layer][i]
+          if (!node) continue
+          node.style.strokeDasharray = dash
+          node.style.strokeDashoffset = off
+        }
+      }
+    }
+
+    const place = (path, at, total) => {
+      // A short chord either side gives the heading; its midpoint is the
+      // position, which saves a third lookup and differs by well under a pixel.
+      const step = Math.min(0.06, total / 60)
+      const a = path.getPointAtLength(Math.max(0, at - step))
+      const b = path.getPointAtLength(Math.min(total, at + step))
+      arrow.current.setAttribute(
+        'transform',
+        `translate(${(a.x + b.x) / 2} ${(a.y + b.y) / 2}) rotate(${
+          (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
+        })`,
+      )
     }
 
     let raf = 0
@@ -108,48 +176,49 @@ function Trace({ mark, focus }) {
       box.style.opacity = String(at.on)
       // Translate, then scale. The group is authored around the mark's own
       // centre, so this is the whole of the alignment.
-      box.style.transform = `translate3d(${at.x}px, ${at.y}px, 0) scale(${at.k})`
+      box.style.transform = `translate3d(${at.x}px, ${at.y}px, 0) scale(${at.k / U})`
 
-      const w = weights.current
-      w.edge.style.strokeWidth = String(HAIRLINE / at.k)
-      w.bloom.style.strokeWidth = String(BLOOM / at.k)
-      w.laser.style.strokeWidth = String(LASER / at.k)
+      // The strokes live inside the hundred-fold group, so their user space is
+      // ink units and the total magnification to the screen is `at.k`.
+      const g = groups.current
+      g.halo.style.strokeWidth = String(HALO / at.k)
+      g.tube.style.strokeWidth = String(TUBE / at.k)
+      g.core.style.strokeWidth = String(CORE / at.k)
 
-      /* ---- Where the laser is ----------------------------------------- */
-      let t = ((now - start) / 1000) % cycle
-      for (let i = 0; i < legs.length; i++) {
+      /* ---- Where the arrow is ----------------------------------------- */
+      const elapsed = (now - start) / 1000
+      // Nothing is lit ahead of the arrow until it has been round once.
+      const ahead = elapsed < cycle ? 0 : 1
+      let t = elapsed % cycle
+
+      for (let i = 0; i < count; i++) {
         const leg = legs[i]
 
         if (t < leg.run) {
-          // Drawing this letter, at constant arc-length speed. A laser that
-          // eased within a stroke reads as hesitant rather than as precise.
-          const head = (t / leg.run) * leg.len
-          leg.path.style.strokeDashoffset = String(leg.len - head)
-          decay(legs, i, 1)
-          const p = leg.path.getPointAtLength(head)
-          move(arrow.current, p.x, p.y, heading(leg.path, head, leg.len))
+          // Walking this letter, at constant arc-length speed. An arrow that
+          // eased within a stroke would read as hesitant rather than as drawn.
+          const head = (t / leg.run) * leg.rail
+          scrub(i, t / leg.run, ahead)
+          place(leg.path, head, leg.rail)
           return
         }
         t -= leg.run
 
         if (t < HOP) {
-          // Crossing to the next letter. The head is off the outlines
+          // Crossing to the next letter. The arrow is off the outlines
           // entirely, so it is eased between the end of one and the start of
-          // the next — which is what stops the loop ever reading as a jump.
+          // the next — which is what stops the step ever reading as a jump.
           const k = easeIO(t / HOP)
-          const next = legs[(i + 1) % legs.length]
-          const from = leg.path.getPointAtLength(leg.len)
+          const next = legs[(i + 1) % count]
+          const from = leg.path.getPointAtLength(leg.rail)
           const to = next.path.getPointAtLength(0)
-          const a = heading(leg.path, leg.len, leg.len)
-          const b = heading(next.path, 0, next.len)
-          move(
-            arrow.current,
-            from.x + (to.x - from.x) * k,
-            from.y + (to.y - from.y) * k,
-            a + shortest(b - a) * k,
+          scrub(i, 1, ahead)
+          arrow.current.setAttribute(
+            'transform',
+            `translate(${from.x + (to.x - from.x) * k} ${
+              from.y + (to.y - from.y) * k
+            }) rotate(${aim(leg, next, k)})`,
           )
-          leg.path.style.strokeDashoffset = '0'
-          decay(legs, i, 1 - k)
           return
         }
         t -= HOP
@@ -160,7 +229,40 @@ function Trace({ mark, focus }) {
     return () => cancelAnimationFrame(raf)
   }, [mark, focus])
 
-  const { box } = mark
+  const { box, letters } = mark
+  // Whole numbers throughout, with a margin for the strokes to spill into, so
+  // the viewport and the viewBox agree exactly and neither is rounded.
+  const pad = 8
+  const left = Math.round(box.x * U) - pad
+  const top = Math.round(box.y * U) - pad
+  const width = Math.round(box.w * U) + pad * 2
+  const height = Math.round(box.h * U) + pad * 2
+
+  /** One neon pass: the same letters, at a different weight and blur. */
+  const pass = (name, extra) => (
+    <g
+      ref={(n) => {
+        groups.current[name] = n
+      }}
+      fill="none"
+      stroke="url(#g10x-contour)"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      opacity={ALPHA[name]}
+      {...extra}
+    >
+      {letters.map((l, i) => (
+        <path
+          key={`${name}-${l.char}`}
+          ref={(n) => {
+            tubes.current[name][i] = n
+          }}
+          d={l.d}
+        />
+      ))}
+    </g>
+  )
+
   return (
     <div
       ref={frame}
@@ -171,25 +273,12 @@ function Trace({ mark, focus }) {
       // does not exist.
       style={{ transformOrigin: '0 0' }}
     >
-      {/* Authored in ink units — the mark is about eight of them across — and
-          offset so the origin of that space lands on the wrapper's origin,
-          which is the point the transform above aims at.
-
-          The size is set in `style`, not as `width`/`height` attributes. Those
-          are presentation attributes, and preflight's replaced-element sizing
-          clamps them against the containing block — which here is a zero-width
-          point, so the attribute width resolved to nothing and the viewBox's
-          origin offset was silently dropped along with it. */}
       <svg
         className="absolute overflow-visible"
-        style={{
-          left: `${box.x}px`,
-          top: `${box.y}px`,
-          width: `${box.w}px`,
-          height: `${box.h}px`,
-          maxWidth: 'none',
-        }}
-        viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
+        style={{ left: `${left}px`, top: `${top}px`, maxWidth: 'none' }}
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
         role="presentation"
       >
         <defs>
@@ -210,119 +299,134 @@ function Trace({ mark, focus }) {
             <stop offset="100%" stopColor="#ff7a63" />
           </linearGradient>
 
+          {/* The body of the letters. Short of opaque on purpose — the mark is
+              glass, so the ground reads faintly through it and it sits in the
+              page rather than on top of it. */}
           <linearGradient
-            id="g10x-laser"
+            id="g10x-glass"
             gradientUnits="userSpaceOnUse"
             x1={box.x}
             x2={box.x + box.w}
             y1="0"
             y2="0"
           >
-            <stop offset="0%" stopColor="#d7b4ff" />
-            <stop offset="50%" stopColor="#ffeec2" />
-            <stop offset="100%" stopColor="#ffbe9c" />
+            <stop offset="0%" stopColor="#7c2ff4" stopOpacity="0.82" />
+            <stop offset="34%" stopColor="#a438e8" stopOpacity="0.82" />
+            <stop offset="66%" stopColor="#df4a94" stopOpacity="0.82" />
+            <stop offset="100%" stopColor="#f0655a" stopOpacity="0.82" />
           </linearGradient>
 
-          <radialGradient id="g10x-head">
-            <stop offset="0%" stopColor="#fff6dd" stopOpacity="0.9" />
-            <stop offset="40%" stopColor="#ffd07a" stopOpacity="0.3" />
-            <stop offset="100%" stopColor="#ffb03a" stopOpacity="0" />
-          </radialGradient>
+          {/* Light gathering along the top edge, nothing through the middle, a
+              shade pooling at the foot. Neutral at both ends so it reads on
+              either ground — a white-only sheen vanishes on the light theme. */}
+          <linearGradient
+            id="g10x-sheen"
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            x2="0"
+            y1={box.y}
+            y2={box.y + box.h}
+          >
+            <stop offset="0%" stopColor="#ffffff" stopOpacity="0.5" />
+            <stop offset="26%" stopColor="#ffffff" stopOpacity="0.14" />
+            <stop offset="55%" stopColor="#ffffff" stopOpacity="0" />
+            <stop offset="82%" stopColor="#0a1024" stopOpacity="0.1" />
+            <stop offset="100%" stopColor="#0a1024" stopOpacity="0.2" />
+          </linearGradient>
+
+          {/* Neon is a blurred thing. Both regions are opened well past the
+              default -10%/120% so the wide pass has room to spread rather than
+              being cut off square at the letter's bounding box. Deviations are
+              in ink units — the space the strokes are authored in. */}
+          <filter
+            id="g10x-halo"
+            x="-70%"
+            y="-70%"
+            width="240%"
+            height="240%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feGaussianBlur stdDeviation="0.07" />
+          </filter>
+          <filter
+            id="g10x-tube"
+            x="-30%"
+            y="-30%"
+            width="160%"
+            height="160%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feGaussianBlur stdDeviation="0.016" />
+          </filter>
         </defs>
 
-        {/* The glow: the same contour, wide and faint. A second stroke rather
-            than a filter on the real one — it costs nothing, it cannot clip
-            against a filter region, and the hairline over it stays crisp
-            instead of being softened along with it. */}
-        <g
-          ref={(n) => {
-            weights.current.bloom = n
-          }}
-          fill="none"
-          stroke="url(#g10x-contour)"
-          strokeLinejoin="round"
-          opacity="0.2"
-        >
-          {mark.letters.map((l) => (
-            <path key={`bloom-${l.char}`} d={l.d} />
-          ))}
-        </g>
+        {/* Ink units into this hundred-times-larger space, with the mark's own
+            box brought to the padded corner. Read right to left: scale, then
+            offset. */}
+        <g transform={`translate(${-left} ${-top}) scale(${U})`}>
+          {pass('halo', { filter: 'url(#g10x-halo)' })}
 
-        {/* The contour itself. */}
-        <g
-          ref={(n) => {
-            weights.current.edge = n
-          }}
-          fill="none"
-          stroke="url(#g10x-contour)"
-          strokeLinejoin="round"
-          opacity="0.9"
-        >
-          {mark.letters.map((l) => (
-            <path key={`edge-${l.char}`} d={l.d} />
-          ))}
-        </g>
+          {/* The glass. `evenodd` is what turns the counters — the bowl of the
+              G, the middle of the 0 — into holes: each letter's `d` is its
+              silhouette followed by its inner rings, and without it they would
+              fill solid. */}
+          <g fillRule="evenodd" stroke="none">
+            {letters.map((l) => (
+              <path key={`glass-${l.char}`} d={l.d} fill="url(#g10x-glass)" />
+            ))}
+            {letters.map((l) => (
+              <path key={`sheen-${l.char}`} d={l.d} fill="url(#g10x-sheen)" />
+            ))}
+          </g>
 
-        {/* The trail. The silhouette only, so the laser draws the letter rather
-            than wandering off into its counter. */}
-        <g
-          ref={(n) => {
-            weights.current.laser = n
-          }}
-          fill="none"
-          stroke="url(#g10x-laser)"
-          strokeLinecap="round"
-        >
-          {mark.letters.map((l, i) => (
+          {/* Tube and arc, laid over the glass so the light reads as running
+              along the edge of the letter rather than behind it. */}
+          {pass('tube', { filter: 'url(#g10x-tube)' })}
+          {pass('core', { stroke: '#fff6ff' })}
+
+          {/* Not painted: these carry the geometry the arrow is measured
+              against. The silhouette only, so it walks the letter rather than
+              wandering off into its counter. */}
+          <g fill="none" stroke="none">
+            {letters.map((l, i) => (
+              <path
+                key={`rail-${l.char}`}
+                ref={(n) => {
+                  rails.current[i] = n
+                }}
+                d={l.outer}
+              />
+            ))}
+          </g>
+
+          {/* The head. Two levels, and they are not interchangeable: the outer
+              group is what the loop rewrites every frame, and the glyph's own
+              aiming — centred on itself, scaled down, then turned so it points
+              along +x — lives on the path inside, where nothing overwrites it. */}
+          <g ref={arrow} fill="#fff6ff">
             <path
-              key={`trail-${l.char}`}
-              ref={(n) => {
-                trails.current[i] = n
-              }}
-              d={l.outer}
+              d="M12 50 L88 18 L56 94 L46 58 Z"
+              transform="rotate(44) scale(0.0042) translate(-50 -55)"
             />
-          ))}
-        </g>
-
-        <g ref={arrow}>
-          <circle r="0.34" fill="url(#g10x-head)" />
-          <path
-            d="M12 50 L88 18 L56 94 L46 58 Z"
-            fill="#ffeec2"
-            transform="rotate(44) scale(0.0038) translate(-50 -55)"
-          />
+          </g>
         </g>
       </svg>
     </div>
   )
 }
 
-/* ---- Head placement ------------------------------------------------------ */
+/** Heading through a hop: the tangent leaving one letter, turned the short way
+ *  into the tangent arriving at the next. */
+function aim(leg, next, k) {
+  const a = tangent(leg.path, leg.rail, leg.rail)
+  const b = tangent(next.path, 0, next.rail)
+  const turn = ((((b - a + 180) % 360) + 360) % 360) - 180
+  return a + turn * k
+}
 
-/** Angle of the path at `len`, in degrees, from a short chord either side. */
-function heading(path, len, total) {
-  const step = Math.min(0.5, total / 40)
-  const a = path.getPointAtLength(Math.max(0, len - step))
-  const b = path.getPointAtLength(Math.min(total, len + step))
+function tangent(path, at, total) {
+  const step = Math.min(0.06, total / 60)
+  const a = path.getPointAtLength(Math.max(0, at - step))
+  const b = path.getPointAtLength(Math.min(total, at + step))
   return (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI
-}
-
-/** Nearest equivalent turn, so a heading never spins the long way round. */
-function shortest(delta) {
-  return ((((delta + 180) % 360) + 360) % 360) - 180
-}
-
-function move(node, x, y, angle) {
-  if (node) node.setAttribute('transform', `translate(${x} ${y}) rotate(${angle})`)
-}
-
-/** Whatever the laser has left behind dims out rather than switching off. */
-function decay(legs, current, held) {
-  for (let i = 0; i < legs.length; i++) {
-    if (i === current) continue
-    const style = legs[i].path.style
-    const now = Number(style.opacity || 0)
-    if (now > 0.002) style.opacity = String(now * 0.9)
-  }
-  legs[current].path.style.opacity = String(Math.max(0, held))
 }

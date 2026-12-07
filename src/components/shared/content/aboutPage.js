@@ -83,6 +83,13 @@ export const labHero = {
     'AI Workflows',
   ],
   cue: 'Scroll to enter',
+  /* The opening frame. The mark hangs alone above this, and these type in
+     underneath it a character at a time while the reader is still deciding
+     whether to scroll — the one beat in the hero that is on a clock rather
+     than on the scroll position, because at that point the reader has not
+     given it a scroll position to run on. */
+  mark: 'G10X',
+  markCaption: 'Defy Limits',
 }
 
 export const aboutHero = {

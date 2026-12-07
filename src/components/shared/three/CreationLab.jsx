@@ -3,7 +3,12 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
 import * as THREE from 'three'
 import { createArrowGeometry } from './geometry'
-import { LAB, createGlowTexture, createPlatformTexture } from './labKit'
+import {
+  LAB,
+  createGlowTexture,
+  createPlatformTexture,
+  smoothstep,
+} from './labKit'
 import {
   ChromeRings,
   ConnectionLines,
@@ -45,19 +50,41 @@ export default function CreationLab({ scroll, pointer, quality, active = true })
   /* The one object every part of the scene reads. Written once per frame by
      the rig below and never through React, so a pointer move costs no render.
        p      — eased scroll through the hero, 0..1
+       settle — the mark's travel from filling the frame to its resting
+                place in the room, 0..1.
+       reveal — how far the room itself has assembled behind it, 0..1.
        flight — `p` re-shaped into the fly-through curve, 0..1. Anything that
                 should accelerate with the camera reads this rather than `p`.
+       aimX / aimY — where the camera is currently looking.
+       aimBaseY — the same, before the flight tips the aim downward. The
+                mark hangs off this so it never drifts on screen.
+       fit    — how much the furniture around the mark contracts for the
+                viewport's aspect ratio. 1 on a widescreen, 0.6 in portrait.
        mx     — eased pointer x, -1..1
        my     — eased pointer y, -1..1
        t      — elapsed seconds
        anchors / alive — live panel positions and their fade, for the wiring */
   const env = useMemo(
-    () => ({ p: 0, flight: 0, mx: 0, my: 0, t: 0, anchors: [], alive: [] }),
+    () => ({
+      p: 0,
+      settle: 0,
+      reveal: 0,
+      flight: 0,
+      fit: 1,
+      aimX: 0,
+      aimY: 0,
+      aimBaseY: 0,
+      mx: 0,
+      my: 0,
+      t: 0,
+      anchors: [],
+      alive: [],
+    }),
     [],
   )
 
   const logoGeometry = useMemo(
-    () => createArrowGeometry({ depth: 0.3, bevel: 0.05, scale: 1.12 }),
+    () => createArrowGeometry({ depth: 0.28, bevel: 0.045, scale: 0.9 }),
     [],
   )
   const platformTex = useMemo(() => createPlatformTexture(quality.platformTex), [
@@ -216,30 +243,40 @@ function Rig({ env, scroll, pointer }) {
     env.mx += (pointer.current.x - env.mx) * kFast
     env.my += (pointer.current.y - env.my) * kFast
 
+    const p = env.p
+
     /**
+     * ---- Act I: the mark arrives ---------------------------------------
+     *
+     * `settle` walks the mark from filling the frame to its resting place in
+     * the room, and `reveal` brings the room up behind it a beat later. The
+     * offset between the two is deliberate: the hero opens on one object and
+     * nothing else, and the room has to assemble around it rather than be
+     * there waiting. Both are finished by a third of the way through, which is
+     * where the writing has finished arriving too.
+     */
+    env.settle = smoothstep(0.02, 0.3, p)
+    env.reveal = smoothstep(0.06, 0.34, p)
+
+    /**
+     * ---- Act II: the flight ---------------------------------------------
+     *
      * The flight, and the curve that makes it read as one.
      *
-     * `env.flight` is scroll re-shaped into two acts. The first fifth is a
-     * walk: the camera closes a tenth of the distance while the reader is still
-     * reading, slowly enough that it registers as the room settling rather than
-     * as motion. Then it accelerates and the whole flight is over by 0.6.
+     * Nothing happens until 0.62. Everything before that belongs to the mark
+     * arriving and the writing assembling, and a camera creeping forward under
+     * those would have made the reader feel the room moving while they were
+     * trying to read it.
      *
-     * Finishing that early is not a taste call. The hero is one screen tall, so
-     * its entire scroll range is one screen — at progress 0.6 more than half of
-     * it is already above the fold, and anything staged after that plays out in
-     * a shrinking sliver nobody is looking at. The flight has to complete while
-     * there is still a frame to see it in.
-     *
-     * The asymmetry is the whole effect. A linear dolly across the same
-     * distance reads as a slider being dragged; this reads as the site opening.
-     * Every other part of the room takes `flight` rather than `p`, so the
+     * Past 0.62 the remaining scroll is re-normalised and shaped: a short walk,
+     * then hard acceleration, so each further pixel of scroll buys more travel
+     * than the last. That asymmetry is the whole effect — a linear dolly across
+     * the same distance reads as a slider being dragged; this reads as the site
+     * opening. Every part of the room takes `flight` rather than `p`, so the
      * rings, the panels and the platform all accelerate on the same curve.
      */
-    const p = env.p
-    env.flight =
-      p < 0.18
-        ? p * 0.55
-        : 0.099 + Math.pow(Math.min(1, (p - 0.18) / 0.42), 1.55) * 0.901
+    const fp = clamp01((p - 0.62) / 0.38)
+    env.flight = fp < 0.2 ? fp * 0.5 : 0.1 + Math.pow((fp - 0.2) / 0.8, 1.5) * 0.9
     const fly = env.flight
 
     /* 14.2 → 1.9: the camera ends up inside the ring of panels, under the mark
@@ -268,15 +305,35 @@ function Rig({ env, scroll, pointer }) {
     const aspect = size.width / Math.max(1, size.height)
     const lift = aspect < 1.05 ? 0.95 : aspect < 1.5 ? 0.4 : 0
 
+    /* `fit` is the other half of the framing, and it exists because the camera
+       has a *vertical* field of view: rotating to portrait leaves the height
+       untouched and takes away most of the width. The mark is narrow and
+       survives that, but the gimbal around it is as wide as the frame — at
+       2.5 world units against a 2.52 half-frame the rings stopped reading as
+       rings and became two ellipses crossing the whole screen.
+       Pulling the camera back would have fixed the rings by shrinking the mark
+       to a detail, so instead the furniture around the mark contracts and the
+       mark keeps its size. */
+    env.fit = aspect < 1.05 ? 0.62 : aspect < 1.5 ? 0.82 : 1
+
     /* The aim drops as the flight builds. The mark lifts out of the top of the
        frame and the camera descends toward the platform, so the last thing the
        hero shows is the light the room is standing in rather than the back of
        the logo. */
-    target.current.set(
-      env.mx * 0.45,
-      LOGO_Y * 0.30 - lift - env.my * 0.3 - fly * 2.1,
-      0,
-    )
+    /* Published so the mark can open centred in the frame whatever the
+       viewport is doing — it starts on the camera's own aim rather than at a
+       height that only happens to look centred on a desktop. */
+    /* Two aims, and the difference matters.
+       `aimBaseY` is where the camera is looking before the flight tips it down;
+       `aimY` is the real aim. The mark is hung off the *base* aim at a constant
+       offset, which is what nails it to one spot on screen no matter where the
+       pointer is — hang it off the real aim and the flight would drag it down
+       with the camera instead of releasing it out of the top. */
+    env.aimBaseY = LOGO_Y * 0.3 - lift - env.my * 0.3
+    env.aimY = env.aimBaseY - fly * 2.1
+    env.aimX = env.mx * 0.45
+
+    target.current.set(env.aimX, env.aimY, 0)
     camera.lookAt(target.current)
     /* Roll. A few tenths of a degree into the cursor at rest, opening to a real
        bank as the flight accelerates — the one place in the scene where the

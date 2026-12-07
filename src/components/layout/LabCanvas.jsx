@@ -33,12 +33,23 @@ export function LabCanvas({ target, className }) {
   const holder = useRef(null)
   const reduceMotion = useReducedMotion()
 
-  /* Progress across the hero's own height. Everything the scene does on scroll
-     — the walk in, the wireframes resolving, the platform opening — has to
-     complete while the hero is still on screen. */
+  /**
+   * Progress across the hero's pinned range.
+   *
+   * This must be the *same* mapping the hero's own DOM choreography uses —
+   * `['start start', 'end end']`, ending when the section's bottom edge meets
+   * the bottom of the viewport, which is where the sticky frame unpins.
+   *
+   * It was `'end start'`, which ends when the section has fully left. On a
+   * 100vh hero the two are identical and the difference never showed; once the
+   * section grew to 220svh to make room for the sequence, the scene was
+   * suddenly reading progress at a little over half the rate the copy was, so
+   * the mark was still flying toward its resting place while the headline it
+   * was supposed to be sitting above had already arrived underneath it.
+   */
   const { scrollYProgress } = useScroll({
     target,
-    offset: ['start start', 'end start'],
+    offset: ['start start', 'end end'],
   })
   useMotionValueEvent(scrollYProgress, 'change', (v) => {
     scroll.current = v

@@ -43,16 +43,9 @@ const SPREAD_Z = 0.7
 const FADE_FROM = 0.42
 const FADE_TO = 0.92
 
-/* ---- Sparkle ------------------------------------------------------------
-   Gold is a highlight, never the identity. The ramp still runs purple → coral
-   left to right; roughly a quarter of the cloud carries a gold flash on top of
-   it, and the rest a much quieter one, so the mark glitters unevenly the way
-   leaf does rather than pulsing as a block.
-
-   `SETTLE` is how far the sparkle slows by the time the hero has scrolled
-   away. It is a floor rather than a stop: at zero the cloud would freeze
-   mid-flight, which reads as a dropped frame, not as calm. */
-const SPARK_SHARE = 0.26
+/* How far the cloud's own motion slows by the time the hero has scrolled away.
+   A floor rather than a stop: at zero it would freeze mid-flight, which reads
+   as a dropped frame, not as calm. */
 const SETTLE = 0.88
 
 /* ---- Scene -------------------------------------------------------------- */
@@ -62,9 +55,8 @@ const SETTLE = 0.88
  *
  * Its own `size` is a uniform, so every point in a cloud is the same size no
  * matter what the geometry carries — the `aScale` attribute was being uploaded
- * and then ignored. Two lines of patch let the frame loop swell a particle as
- * it catches the light, which is most of what makes a sparkle read as a
- * sparkle rather than as a colour change.
+ * and then ignored. Two lines of patch give the spray a spread of weights, so
+ * the shell breaks up as it opens instead of reading as one even dust.
  *
  * `attribute` is the right keyword even on WebGL2: three rewrites it to `in`
  * in the shader prefix it prepends.
@@ -121,20 +113,10 @@ function Particles({ progress, focus, pal }) {
   // the wall. Everything with a pulse runs off it, so scrolling brings the
   // whole cloud to rest smoothly — scaling a rate against `elapsedTime`
   // instead would jump the phase on every frame the rate changed.
-  const sparkClock = useRef(0)
+  const clock = useRef(0)
 
   // Built once and never reallocated.
-  const {
-    base,
-    burst,
-    positions,
-    baseColors,
-    colors,
-    baseSizes,
-    sizes,
-    spark,
-    halfSpan,
-  } = useMemo(() => {
+  const { base, burst, positions, colors, sizes, halfSpan } = useMemo(() => {
     const { points: base, halfSpan } = sampleWordmark(COUNT, 'G10X')
     const positions = new Float32Array(base)
 
@@ -158,16 +140,10 @@ function Particles({ progress, focus, pal }) {
       burst[k + 2] = (dz + (Math.random() - 0.5) * 0.55) * SPREAD_Z
       burst[k + 3] = 0.45 + Math.random() * 0.9
     }
-    // Two of each: the pristine value, and the buffer the frame loop writes
-    // the animated one into. Twinkling in place would compound frame on frame
-    // and bleach the ramp out within a few seconds.
-    const baseColors = new Float32Array(COUNT * 3)
+    // Written once at build time and never touched again: the mark holds a
+    // steady colour and a steady weight.
     const colors = new Float32Array(COUNT * 3)
-    const baseSizes = new Float32Array(COUNT)
     const sizes = new Float32Array(COUNT)
-
-    // Per particle: flash phase, flash rate, and how hard it flashes.
-    const spark = new Float32Array(COUNT * 3)
 
     // Colour by horizontal position along the brand ramp, not by particle
     // index. Sampling the glyphs returns points in arbitrary order, so an
@@ -194,42 +170,20 @@ function Particles({ progress, focus, pal }) {
       const t = ((base[i * 3] - minX) / spanX) * (ramp.length - 1)
       const k = Math.min(ramp.length - 2, Math.floor(t))
       c.copy(ramp[k]).lerp(ramp[k + 1], t - k)
-      baseColors[i * 3] = c.r
-      baseColors[i * 3 + 1] = c.g
-      baseColors[i * 3 + 2] = c.b
-      baseSizes[i] = 0.62 + Math.random() * 0.85
-
-      const s = i * 3
-      spark[s] = Math.random() * Math.PI * 2
-      // A spread of rates, so no two flashes ever land together for long.
-      spark[s + 1] = 1.5 + Math.random() * 2.6
-      spark[s + 2] =
-        Math.random() < SPARK_SHARE
-          ? 0.62 + Math.random() * 0.38
-          : 0.08 + Math.random() * 0.12
+      colors[i * 3] = c.r
+      colors[i * 3 + 1] = c.g
+      colors[i * 3 + 2] = c.b
+      // A spread of weights, so the cloud has grain without any of it moving.
+      sizes[i] = 0.62 + Math.random() * 0.85
     }
-    colors.set(baseColors)
-    sizes.set(baseSizes)
 
-    return {
-      base,
-      burst,
-      positions,
-      baseColors,
-      colors,
-      baseSizes,
-      sizes,
-      spark,
-      halfSpan,
-    }
+    return { base, burst, positions, colors, sizes, halfSpan }
   }, [])
 
   useFrame((state, delta) => {
     const geo = points.current.geometry
     const attr = geo.attributes.position
     const arr = attr.array
-    const colAttr = geo.attributes.color
-    const sizeAttr = geo.attributes.aScale
 
     const p = Math.max(0, Math.min(progress.current, 1))
     // Ease out so the shell leaves fast and the tail drifts, the way a real
@@ -237,12 +191,12 @@ function Particles({ progress, focus, pal }) {
     const throwT = (1 - Math.pow(1 - p, 2.2)) * BURST
 
     // The scene's own clock. Scrolling scales how fast it advances, so the
-    // sparkle and the breath wind down as the hero leaves rather than running
+    // drift and the breath wind down as the hero leaves rather than running
     // at full speed over a page that has moved on. Delta is capped so a tab
     // returning from the background does not jump the phase.
     const calm = 1 - SETTLE * (p * p * (3 - 2 * p))
-    sparkClock.current += Math.min(delta, 0.05) * calm
-    const time = sparkClock.current
+    clock.current += Math.min(delta, 0.05) * calm
+    const time = clock.current
 
     // How much of the shell is still showing. It throws first and clears
     // second, so the spray is fully seen and then gone by the time the hero
@@ -255,7 +209,6 @@ function Particles({ progress, focus, pal }) {
     // simply picks the loop up again, since every position is derived from `p`
     // rather than accumulated frame to frame.
     if (veil > 0.002) {
-      const { r: gr, g: gg, b: gb } = pal.gold
       for (let i = 0; i < COUNT; i++) {
         const j = i * 3
         const k = i * 4
@@ -265,25 +218,8 @@ function Particles({ progress, focus, pal }) {
         arr[j] = base[j] + burst[k] * d + shimmer
         arr[j + 1] = base[j + 1] + burst[k + 1] * d + shimmer * 0.7
         arr[j + 2] = base[j + 2] + burst[k + 2] * d
-
-        // The flash. Raised to a high power so each particle spends most of
-        // its cycle at rest and catches for a moment — a plain sine reads as a
-        // slow pulse across the whole cloud, which is the one thing a sparkle
-        // must not do. The floor keeps a little gold in the highlights between
-        // catches, so the metal is there even when nothing is firing.
-        const wave = Math.sin(time * spark[j + 1] + spark[j])
-        const flash = wave > 0 ? Math.pow(wave, 7) : 0
-        const g = spark[j + 2] * (0.2 + 0.8 * flash)
-        const lift = 1 + g * 0.85
-
-        colors[j] = (baseColors[j] + (gr - baseColors[j]) * g) * lift
-        colors[j + 1] = (baseColors[j + 1] + (gg - baseColors[j + 1]) * g) * lift
-        colors[j + 2] = (baseColors[j + 2] + (gb - baseColors[j + 2]) * g) * lift
-        sizes[i] = baseSizes[i] * (1 + g * 1.5)
       }
       attr.needsUpdate = true
-      colAttr.needsUpdate = true
-      sizeAttr.needsUpdate = true
     }
 
     // No rotation, no horizontal travel, and nothing driven by the pointer —
@@ -331,8 +267,19 @@ function Particles({ progress, focus, pal }) {
       placed.current = focus.current.measured
     }
 
+    /**
+     * At rest the mark is not this cloud.
+     *
+     * The wordmark you land on is the glass letterform drawn over this canvas
+     * in `WordmarkTrace` — solid colour, clean contour, no grain. The particles
+     * are what it *becomes*: they are held at nothing until the page starts to
+     * move, come up as the glass dissolves, and then throw. The two are aimed
+     * at the same box by the same solve, so the handover is a crossfade in
+     * place rather than one thing replacing another.
+     */
+    const emerge = Math.min(1, p / 0.22)
     points.current.material.opacity = placed.current
-      ? pal.particleOpacity * veil
+      ? pal.particleOpacity * veil * emerge
       : 0
 
     /**
@@ -409,10 +356,6 @@ export default function Stage({ progress, focus, isLight = false }) {
       // ground with nothing behind it to lift it.
       particleOpacity: 1,
       particleSize: isLight ? 0.092 : 0.1,
-      // Two golds. #ffd77a is right against the dark ground but measures under
-      // 1.5:1 on near-white and simply disappears there, so the light theme
-      // takes an amber deep enough to still read as metal.
-      gold: new THREE.Color(isLight ? '#e0930c' : '#ffd77a'),
     }
   }, [isLight])
 

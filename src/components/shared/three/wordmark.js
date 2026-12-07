@@ -98,7 +98,6 @@ export function sampleWordmark(count, text) {
   if (!n) return { points: out, halfSpan: 1 }
 
   const b = inkBounds(m)
-  console.log('DBG sample bounds', JSON.stringify(b), document.fonts.check('900 200px "Open Sauce Sans"'))
   const midX = (b.minX + b.maxX) / 2
   const midY = (b.minY + b.maxY) / 2
 
@@ -343,7 +342,6 @@ export function traceWordmark(text) {
   const b = inkBounds(whole)
   if (b.maxX < 0) return { letters: [], box: null }
 
-  console.log('DBG trace bounds', JSON.stringify(b), document.fonts.check('900 200px "Open Sauce Sans"'))
   const midX = (b.minX + b.maxX) / 2
   const midY = (b.minY + b.maxY) / 2
   // Raster pixels to ink units. Y is *not* flipped: this is SVG space.

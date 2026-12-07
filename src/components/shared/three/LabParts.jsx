@@ -34,8 +34,19 @@ const FOG = new THREE.Color(LAB.fog)
  * every screen from a 320px phone to a 2560px display. Move it and the mark
  * moves onto the type.
  */
-export const LOGO_Y = 3.05
+export const LOGO_Y = 3.45
 export const FLOOR_Y = -3.45
+
+/**
+ * Where the mark and its gimbal open, on the z axis.
+ *
+ * Shared, because they travel as one object: the rings are the mark's own
+ * furniture and a gimbal that stayed behind while the arrow came forward would
+ * read as two unrelated things. At 9.6 the group sits about 4.6 units off the
+ * lens, which is close enough for the outermost ring to reach the edges of the
+ * frame and still be whole.
+ */
+export const NEAR_Z = 9.6
 
 /* ========================================================================== */
 /*  Floating interface panels                                                 */
@@ -267,8 +278,8 @@ const PANEL_FRAG = /* glsl */ `
  * reader's own descent rather than on a timer.
  */
 const RINGS = [
-  { rx: 5.0, rz: 3.4, speed: 0.052, scale: 1.0, blurBase: 0.08 },
-  { rx: 7.4, rz: 5.0, speed: -0.037, scale: 0.86, blurBase: 0.3 },
+  { rx: 6.3, rz: 3.9, speed: 0.052, scale: 1.0, blurBase: 0.08 },
+  { rx: 8.4, rz: 5.4, speed: -0.037, scale: 0.86, blurBase: 0.3 },
   { rx: 10.2, rz: 6.8, speed: 0.026, scale: 0.72, blurBase: 0.62 },
 ]
 
@@ -294,12 +305,9 @@ const SLOTS = [
   { kind: 'figma', ring: 1, a: 1.15, y: 1.95, tilt: 0.14, mode: MODE.SWEEP, appear: 0 },
   { kind: 'app', ring: 1, a: 3.05, y: -1.35, tilt: -0.16, mode: MODE.SCAN, appear: 0 },
   { kind: 'analytics', ring: 1, a: 5.05, y: 0.15, tilt: 0.08, mode: MODE.SWEEP, appear: 0 },
-  { kind: 'browser', ring: 1, a: 6.0, y: 2.5, tilt: -0.12, mode: MODE.SWEEP, appear: 0.16 },
-  { kind: 'wireframe', ring: 2, a: 0.75, y: -2.05, tilt: 0.1, mode: MODE.SWEEP, appear: 0.1 },
   { kind: 'system', ring: 2, a: 2.15, y: 2.75, tilt: -0.14, mode: MODE.SCAN, appear: 0.26 },
   { kind: 'ai', ring: 2, a: 3.55, y: -0.45, tilt: 0.16, mode: MODE.SCAN, appear: 0.34 },
   { kind: 'palette', ring: 2, a: 4.75, y: 1.65, tilt: -0.08, mode: MODE.SCAN, appear: 0.42 },
-  { kind: 'type', ring: 2, a: 5.75, y: -1.85, tilt: 0.12, mode: MODE.SCAN, appear: 0.5 },
 ]
 
 /** Aspect of the drawn artwork, carried through so panels are never stretched. */
@@ -381,7 +389,7 @@ export function HoloPanels({ env, quality }) {
   useFrame(() => {
     const g = group.current
     if (!g) return
-    const { p, flight: fly, mx, my, t } = env
+    const { p, flight: fly, reveal, mx, my, t } = env
 
     /* The composition's focal plane sits on the mark. Everything the brief
        calls depth of field falls out of the distance from it. */
@@ -468,9 +476,9 @@ export function HoloPanels({ env, quality }) {
       // which cleared the copy beautifully and left the room looking empty —
       // the panels are the argument this hero is making and they have to be
       // legible as interfaces, not merely present as shapes.
-      const clearing = 1 - centre * centre * 0.55
+      const clearing = 1 - centre * centre * 0.72
 
-      u.uOpacity.value = born * clearing * (0.9 - slot.ring * 0.06)
+      u.uOpacity.value = born * clearing * (0.9 - slot.ring * 0.06) * reveal
 
       // Distance from the focal plane, in metres, mapped onto the mip chain.
       const dist = Math.abs(mesh.position.distanceTo(camera.position) - focal)
@@ -530,35 +538,69 @@ export function LogoCore({ env, geometry, glow }) {
   const halo = useRef(null)
 
   useFrame(() => {
-    const { flight: fly, mx, my, t } = env
+    const { settle, flight: fly, fit, aimX, aimBaseY, t } = env
     const g = core.current
     if (!g) return
 
-    // A slow, constant turn with a pointer-led lean on top of it. The turn is
-    // never stopped by the cursor, only biased — a mark that stalls when the
-    // reader moves the mouse feels broken rather than responsive.
-    const spin = t * 0.24 + mx * 0.55
-    const lean = -my * 0.26 + Math.sin(t * 0.5) * 0.05
+    /* One slow turn, and nothing else.
+       The cursor used to bias the spin and add a lean. It is gone: the mark is
+       the one fixed thing in the composition and a logo that swings toward the
+       pointer reads as a toy rather than as an object suspended in a room. The
+       room still answers the cursor — the panels lean, the rings gimbal, the
+       motes drift — so the parallax is intact around a mark that does not move.
+
+       It turns faster while it is still close, which is what stops the opening
+       frame from reading as a still. */
+    const spin = t * (0.24 + (1 - settle) * 0.34)
+    const lean = Math.sin(t * 0.5) * 0.05
 
     g.rotation.y += (spin - g.rotation.y) * 0.06
     g.rotation.x += (lean - g.rotation.x) * 0.06
-    /* The mark climbs out of the top of the frame as the flight builds, so the
-       camera passes beneath it rather than into it. It is the object the
-       reader has been looking at for the whole hero — the shot has to release
-       it deliberately, not clip through it. */
-    g.position.y = LOGO_Y + Math.sin(t * 0.62) * 0.14 + fly * 2.6
+
+    /**
+     * The mark's whole journey, on one axis.
+     *
+     * It opens at `NEAR_Z`, close enough to the lens that it and its rings fill
+     * the frame, and travels back to the origin as the reader scrolls, arriving
+     * at its resting height above the writing just as the writing finishes
+     * assembling. Nothing is scaled: it is the same object the whole way,
+     * moving, which is why it reads as a camera move rather than as a logo
+     * being resized.
+     *
+     * Then the flight lifts it out of the top of the frame, so the camera
+     * passes beneath it rather than into it. It is the object the reader has
+     * been looking at for the whole hero — the shot has to release it
+     * deliberately, not clip through it.
+     *
+     * X and Y are hung off the camera's own aim rather than fixed in world
+     * space, which is what nails the mark to one spot on screen. The camera
+     * still parallaxes with the pointer; the mark rides along with it, so it
+     * stays dead centre while everything around it slides.
+     */
+    g.position.z = (1 - settle) * NEAR_Z
+    g.position.x = aimX
+    g.position.y =
+      aimBaseY +
+      (LOGO_Y - LOGO_Y * 0.3) * settle +
+      Math.sin(t * 0.62) * 0.14 * settle +
+      fly * 2.6
 
     if (shell.current) {
       shell.current.rotation.copy(g.rotation)
       shell.current.position.copy(g.position)
     }
     if (halo.current) {
-      halo.current.position.set(0, g.position.y, -0.5)
+      // Travels with the mark, half a unit behind it, so the glow stays behind
+      // the object rather than swelling past it as the mark comes forward.
+      halo.current.position.set(g.position.x, g.position.y, g.position.z - 0.5)
       // The halo swells as the reader arrives, which is what sells the mark as
       // a light source rather than as a lit object.
-      const s = 7.4 + Math.sin(t * 0.8) * 0.24 + fly * 4.2
+      /* Sized against the mark, not against the frame. At 7.4 the halo was six
+         times the arrow and the arrow read as a bright smear inside it — the
+         glow has to say "this is lit" without becoming the thing you see. */
+      const s = (5.2 + Math.sin(t * 0.8) * 0.2 + fly * 4.2) * fit
       halo.current.scale.set(s, s, 1)
-      halo.current.material.opacity = 0.5 + fly * 0.3
+      halo.current.material.opacity = 0.42 + fly * 0.34
     }
   })
 
@@ -670,7 +712,8 @@ export function LightShaft({ env }) {
     material.current.uniforms.uTime.value = env.t
     // The beam widens and brightens into the flight — by the end the camera is
     // inside it, which is what the light filling the frame actually is.
-    material.current.uniforms.uIntensity.value = 0.5 + env.flight * 1.1
+    material.current.uniforms.uIntensity.value =
+      (0.5 + env.flight * 1.1) * env.reveal
     if (mesh.current) {
       const s = 1 + env.flight * 2.6
       mesh.current.scale.set(s, 1, s)
@@ -724,7 +767,7 @@ export function Platform({ env, platformTex, glow }) {
   const pool = useRef(null)
 
   useFrame(() => {
-    const { p, flight: fly, t } = env
+    const { p, flight: fly, reveal, t } = env
     /* The platform opens with the flight rather than with raw scroll, so the
        floor rushes outward at the same rate the camera falls toward it. By the
        end it is wider than the frame and the reader is inside it. */
@@ -732,15 +775,17 @@ export function Platform({ env, platformTex, glow }) {
     if (disc.current) {
       disc.current.rotation.z = -t * 0.06
       disc.current.scale.set(open, open, 1)
-      disc.current.material.opacity = 0.72 + fly * 0.24
+      disc.current.material.opacity = (0.72 + fly * 0.24) * reveal
     }
     if (rim.current) {
       rim.current.rotation.z = t * 0.11
       rim.current.scale.set(open, open, 1)
+      rim.current.material.opacity = 0.9 * reveal
     }
     if (pool.current) {
       const s = 13 + fly * 22
       pool.current.scale.set(s, s, 1)
+      pool.current.material.opacity = 0.42 * reveal
     }
   })
 
@@ -803,9 +848,9 @@ export function Platform({ env, platformTex, glow }) {
  * way. Damped, so they carry inertia and never snap.
  */
 const RING_SPECS = [
-  { r: 1.95, tube: 0.019, tilt: [1.35, 0, 0.2], gain: 0.5, spin: 0.09, color: LAB.warmBright },
-  { r: 2.5, tube: 0.014, tilt: [1.1, 0.5, -0.35], gain: -0.34, spin: -0.06, color: LAB.white },
-  { r: 1.45, tube: 0.023, tilt: [0.55, 0.3, 0.9], gain: 0.72, spin: 0.13, color: LAB.coolBright },
+  { r: 1.05, tube: 0.013, tilt: [1.35, 0, 0.2], gain: 0.5, spin: 0.09, color: LAB.warmBright },
+  { r: 1.36, tube: 0.0095, tilt: [1.1, 0.5, -0.35], gain: -0.34, spin: -0.06, color: LAB.white },
+  { r: 0.78, tube: 0.016, tilt: [0.55, 0.3, 0.9], gain: 0.72, spin: 0.13, color: LAB.coolBright },
 ]
 
 export function ChromeRings({ env }) {
@@ -814,7 +859,7 @@ export function ChromeRings({ env }) {
   useFrame(() => {
     const g = group.current
     if (!g) return
-    const { mx, my, t, flight: fly } = env
+    const { mx, my, t, settle, flight: fly, fit, aimX, aimBaseY } = env
 
     RING_SPECS.forEach((spec, i) => {
       const ring = g.children[i]
@@ -830,9 +875,17 @@ export function ChromeRings({ env }) {
          forward motion. Cubed rather than squared: they should still be a
          tight gimbal around the mark while the reader is reading, and only
          become the gate in the last third. */
-      ring.scale.setScalar(1 + Math.pow(fly, 2.6) * 4.2)
+      ring.scale.setScalar((1 + Math.pow(fly, 2.6) * 4.2) * fit)
+      // Full from the first frame. The rings are the mark's own gimbal and
+      // they open with it — fading them in with the room would have left the
+      // opening shot as a bare arrow in a void.
+      ring.material.opacity = 1
     })
-    g.position.y = LOGO_Y + fly * 2.6
+    /* Identical to the mark's own travel in `LogoCore`. They are one object
+       in two files, so if either of these lines changes the other has to. */
+    g.position.z = (1 - settle) * NEAR_Z
+    g.position.x = aimX
+    g.position.y = aimBaseY + (LOGO_Y - LOGO_Y * 0.3) * settle + fly * 2.6
   })
 
   return (
@@ -846,6 +899,8 @@ export function ChromeRings({ env }) {
             roughness={0.14}
             emissive={spec.color}
             emissiveIntensity={0.28}
+            transparent
+            opacity={1}
           />
         </mesh>
       ))}
@@ -1018,7 +1073,7 @@ export function ConnectionLines({ env, count }) {
       material.current.uniforms.uTime.value = env.t
       // The wiring lights up as the interfaces resolve — connections between
       // finished components, not between placeholders.
-      material.current.uniforms.uOpacity.value = 0.3 + env.p * 0.55
+      material.current.uniforms.uOpacity.value = (0.3 + env.p * 0.55) * env.reveal
     }
   })
 
@@ -1160,6 +1215,10 @@ export function Motes({ env, count = 1100 }) {
     u.uTime.value = env.t
     u.uPixelRatio.value = state.gl.getPixelRatio()
     u.uPointer.value.set(env.mx, -env.my)
+    // Never fully absent: a trace of dust in the opening frame is what stops
+    // the black behind the mark from reading as a blank canvas rather than a
+    // room the reader has not reached yet.
+    u.uOpacity.value = 0.72 * (0.18 + 0.82 * env.reveal)
   })
 
   return (
@@ -1203,8 +1262,6 @@ export function LightStreaks({ env, glow }) {
     () => [
       { y: 3.9, z: -15, w: 15, speed: 0.42, color: LAB.warm, o: 0.2 },
       { y: -2.4, z: -12.5, w: 11, speed: -0.3, color: LAB.cool, o: 0.16 },
-      { y: 5.4, z: -9.5, w: 8, speed: 0.55, color: LAB.white, o: 0.1 },
-      { y: -4.6, z: -17, w: 18, speed: -0.22, color: LAB.pink, o: 0.13 },
     ],
     [],
   )
@@ -1219,6 +1276,7 @@ export function LightStreaks({ env, glow }) {
       // re-entering at the other — no pop, and no bookkeeping.
       const span = 46
       m.position.x = (((env.t * s.speed + i * 11) % span) + span) % span - span / 2
+      m.material.opacity = s.o * env.reveal
     })
   })
 
